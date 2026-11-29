@@ -225,8 +225,13 @@ export class SubscriptionsService {
     try {
       await this.mail.send({
         to: subscription.user.email,
-        subject: 'Pago recibido — tu plan está en prebolsa — Piel360',
-        html: `<p>Hola ${subscription.user.name},</p><p>Recibimos el pago del plan <strong>${subscription.plan.name}</strong>. Se activará en cuanto la bolsa tenga los créditos de ese plan.</p>`,
+        subject: 'Pago recibido — Piel360',
+        html: [
+          `<p>Hola, ${subscription.user.name}!</p>`,
+          `<p>Gracias por suscripción a Piel 360, hemos recibido correctamente el pago de tu plan <strong>${subscription.plan.name}</strong>.</p>`,
+          `<p>Tu plan estará activo en los próximos minutos. Una vez finalizada la activación, podrás disfrutar de los beneficios y créditos incluidos.</p>`,
+          `<p>¡Gracias por confiar en Piel360!</p>`,
+        ].join(''),
       });
     } catch (err) {
       this.logger.error(

@@ -208,6 +208,11 @@ export function createDoctorHomeStyles(colors: AppBranding['colors']) {
       backgroundColor: soft(colors.icon, '28'),
       alignItems: 'center',
       justifyContent: 'center',
+      overflow: 'hidden',
+    },
+    activityAvatarImage: {
+      width: '100%',
+      height: '100%',
     },
     activityAvatarText: {
       fontSize: 13,

@@ -35,6 +35,7 @@ import { AppModuleChrome } from '../shared/AppModuleChrome';
 import { DiagnosisLanguageView } from '../doctor/settings/DiagnosisLanguageView';
 import { AboutPiel360Modal } from '../../components/about/AboutPiel360';
 import { ChangePasswordFlow } from '../auth/forgot-password/ForgotPasswordView';
+import { PatientSurveyView } from '../survey/PatientSurveyView';
 
 type EditDoctorViewComponent = typeof import('../doctor/profile/EditDoctorView').EditDoctorView;
 
@@ -98,6 +99,7 @@ export function ProfileView({ onBack, onOpenMessages }: ProfileViewProps) {
   const [editing, setEditing] = useState(false);
   const [languageOpen, setLanguageOpen] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
+  const [surveyOpen, setSurveyOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [accountPhone, setAccountPhone] = useState<string | null>(null);
@@ -258,6 +260,17 @@ export function ProfileView({ onBack, onOpenMessages }: ProfileViewProps) {
       setAboutOpen(true);
       return;
     }
+    if (rowId === 'survey' && !isDoctor) {
+      if (patient?.surveyCompletedAt) {
+        Alert.alert(
+          'Encuesta de salud',
+          'Ya completaste la encuesta de salud.',
+        );
+        return;
+      }
+      setSurveyOpen(true);
+      return;
+    }
     Alert.alert(
       'Próximamente',
       `La opción "${rowId}" se conectará en una siguiente iteración.`,
@@ -343,6 +356,19 @@ export function ProfileView({ onBack, onOpenMessages }: ProfileViewProps) {
         initialPhoneDigits={accountPhone}
         onBack={() => setPasswordOpen(false)}
         onSuccess={() => setPasswordOpen(false)}
+      />
+    );
+  }
+
+  if (surveyOpen) {
+    return (
+      <PatientSurveyView
+        allowDismiss
+        onDismiss={() => setSurveyOpen(false)}
+        onCompleted={() => {
+          setSurveyOpen(false);
+          void loadProfile();
+        }}
       />
     );
   }

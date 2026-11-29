@@ -3,7 +3,6 @@ import {
   clinicalTextFieldsOverLimit,
   type ClinicalProfileDraft,
 } from '../../../data/clinicalHistoryOptions';
-import { DEFAULT_PATIENT_DOC_TYPE } from '../../../data/patientFormOptions';
 import {
   isStrongPassword,
   PASSWORD_STRENGTH_MESSAGE,
@@ -93,7 +92,7 @@ export function resolveCreatePatientSubmit(
         email: emailTrim || undefined,
         createAppAccess: draft.createAppAccess,
         ...(draft.createAppAccess ? { password: passwordTrim } : {}),
-        docType: draft.docType.trim() || DEFAULT_PATIENT_DOC_TYPE,
+        docType: draft.docType.trim() || 'CC',
         docNumber: draft.docNumber.trim(),
         gender: opt(draft.gender),
         address: opt(draft.address),

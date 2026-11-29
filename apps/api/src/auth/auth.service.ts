@@ -351,6 +351,10 @@ export class AuthService implements OnModuleDestroy {
           seatLimit: SEAT_PLAN_LIMITS.two,
           referralCode,
           referralSlug,
+          // Sin % la venta referida se liquidaba como «venta común».
+          ...(empresaReferida
+            ? { referralCommissionPercent: new Prisma.Decimal(10) }
+            : {}),
           status: 'pending',
           ciiuCode: dto.ciiuCode?.trim() || null,
           businessEmail: dto.businessEmail?.trim() || null,

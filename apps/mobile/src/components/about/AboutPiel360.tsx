@@ -11,18 +11,14 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
+import { LinearGradient } from 'expo-linear-gradient';
 import { AppIcon } from '../AppIcon';
-import { Icons, type AppIconName } from '../icons';
+import { Icons } from '../icons';
 import { useBranding } from '../../context/BrandingContext';
 
-const LOGO = require('../../../assets/logo-piel360-brand.jpeg');
-const BANNER = require('../../../assets/acerca-de-banner.png');
-
-const DIAGNOSES: { icon: AppIconName; label: string }[] = [
-  { icon: Icons.dermAnalysis, label: 'Dermatológico' },
-  { icon: Icons.aesthetic, label: 'Estético' },
-  { icon: Icons.fototipo, label: 'Fototipo' },
-];
+/** Flyer oficial: logo sin fondo + copy «Lo que no se mide no se mejora». */
+const ABOUT_ART = require('../../../assets/Acerca-de-nosotros.png');
+const ABOUT_ART_RATIO = 1616 / 1062;
 
 function appVersion(): string {
   return (
@@ -35,13 +31,11 @@ function appVersion(): string {
 type AboutPiel360ContentProps = {
   onClose?: () => void;
   showClose?: boolean;
-  /** Ancho del contenido (p. ej. card del modal). */
   contentMaxWidth?: number;
-  /** Logo más compacto para modal. */
   compact?: boolean;
 };
 
-/** Contenido visual de «Acerca de»: logo oficial + copy + banner. */
+/** Contenido de «Acerca de» a partir del flyer oficial. */
 export function AboutPiel360Content({
   onClose,
   showClose = false,
@@ -56,8 +50,7 @@ export function AboutPiel360Content({
     contentMaxWidth ?? width - 32,
     compact ? 420 : 560,
   );
-  const logoHeight = contentWidth * (compact ? 0.42 : 408 / 612);
-  const bannerHeight = contentWidth * (206 / 512);
+  const artHeight = contentWidth * ABOUT_ART_RATIO;
   const styles = useMemo(
     () => createStyles(primary, primaryDark),
     [primary, primaryDark],
@@ -74,54 +67,20 @@ export function AboutPiel360Content({
             accessibilityLabel="Cerrar"
             hitSlop={8}
           >
-            <AppIcon icon={Icons.close} size={18} color={branding.colors.icon} />
+            <AppIcon icon={Icons.close} size={18} color={primaryDark} />
           </Pressable>
         </View>
       ) : null}
 
       <Image
-        source={LOGO}
-        style={{ width: contentWidth, height: logoHeight, alignSelf: 'center' }}
-        resizeMode="contain"
-        accessibilityLabel="Piel 360 — Explora tu piel, entiende tu salud"
-        accessibilityIgnoresInvertColors
-      />
-
-      <View style={styles.copyBlock}>
-        <Text style={styles.lead}>
-          <Text style={styles.brandInline}>PIEL360</Text> cambia la forma de
-          conectar con tus pacientes:
-        </Text>
-        <Text style={styles.highlight}>
-          tres diagnósticos con evidencia visual y resultados medibles.
-        </Text>
-        <Text style={styles.support}>
-          Análisis Dermatológico, Estético y de Fototipo en una sola plataforma
-          de apoyo clínico y estético.
-        </Text>
-      </View>
-
-      <View style={styles.diagnosesRow}>
-        {DIAGNOSES.map((item) => (
-          <View key={item.label} style={styles.diagnosisCard}>
-            <View style={styles.diagnosisIcon}>
-              <AppIcon icon={item.icon} size={22} color={branding.colors.icon} />
-            </View>
-            <Text style={styles.diagnosisLabel}>{item.label.toUpperCase()}</Text>
-          </View>
-        ))}
-      </View>
-
-      <Image
-        source={BANNER}
+        source={ABOUT_ART}
         style={{
           width: contentWidth,
-          height: bannerHeight,
+          height: artHeight,
           alignSelf: 'center',
-          marginTop: 8,
         }}
         resizeMode="contain"
-        accessibilityLabel={`Versión ${appVersion()}`}
+        accessibilityLabel="Piel 360. Lo que no se mide no se mejora. Tecnología, análisis inteligente y cuidado personalizado. Análisis dermatológico, estético y de fototipo."
         accessibilityIgnoresInvertColors
       />
 
@@ -144,7 +103,10 @@ export function AboutPiel360Modal({ visible, onClose }: AboutPiel360ModalProps) 
   const { width, height } = useWindowDimensions();
   const primary = branding.colors.primary;
   const cardWidth = Math.min(width - 28, 440);
-  const cardMaxHeight = Math.min(height - insets.top - insets.bottom - 24, height * 0.88);
+  const cardMaxHeight = Math.min(
+    height - insets.top - insets.bottom - 24,
+    height * 0.92,
+  );
 
   return (
     <Modal
@@ -170,6 +132,12 @@ export function AboutPiel360Modal({ visible, onClose }: AboutPiel360ModalProps) 
             { width: cardWidth, maxHeight: cardMaxHeight },
           ]}
         >
+          <LinearGradient
+            colors={['#F4FBFF', '#E3F2FC', '#D6ECFA']}
+            start={{ x: 0.5, y: 0 }}
+            end={{ x: 0.5, y: 1 }}
+            style={StyleSheet.absoluteFill}
+          />
           <ScrollView
             style={modalStyles.scroll}
             contentContainerStyle={modalStyles.scrollContent}
@@ -180,7 +148,7 @@ export function AboutPiel360Modal({ visible, onClose }: AboutPiel360ModalProps) 
               onClose={onClose}
               showClose
               compact
-              contentMaxWidth={cardWidth - 32}
+              contentMaxWidth={cardWidth - 24}
             />
           </ScrollView>
           <Pressable
@@ -198,14 +166,14 @@ export function AboutPiel360Modal({ visible, onClose }: AboutPiel360ModalProps) 
 function createStyles(primary: string, primaryDark: string) {
   return StyleSheet.create({
     inner: {
-      gap: 16,
+      gap: 12,
       alignItems: 'stretch',
     },
     topBar: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      marginBottom: 4,
+      marginBottom: 2,
     },
     screenTitle: {
       fontSize: 17,
@@ -220,66 +188,10 @@ function createStyles(primary: string, primaryDark: string) {
       justifyContent: 'center',
       backgroundColor: `${primary}18`,
     },
-    copyBlock: {
-      gap: 8,
-      paddingHorizontal: 4,
-    },
-    lead: {
-      fontSize: 15,
-      lineHeight: 22,
-      color: primaryDark,
-      fontWeight: '600',
-    },
-    brandInline: {
-      fontWeight: '800',
-      color: primaryDark,
-    },
-    highlight: {
-      fontSize: 17,
-      lineHeight: 24,
-      fontWeight: '800',
-      color: primary,
-    },
-    support: {
-      fontSize: 14,
-      lineHeight: 21,
-      color: '#475569',
-      fontWeight: '500',
-    },
-    diagnosesRow: {
-      flexDirection: 'row',
-      gap: 8,
-    },
-    diagnosisCard: {
-      flex: 1,
-      alignItems: 'center',
-      gap: 8,
-      paddingVertical: 12,
-      paddingHorizontal: 6,
-      borderRadius: 16,
-      backgroundColor: `${primary}0F`,
-      borderWidth: 1,
-      borderColor: `${primary}22`,
-    },
-    diagnosisIcon: {
-      width: 40,
-      height: 40,
-      borderRadius: 14,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: '#FFFFFF',
-    },
-    diagnosisLabel: {
-      fontSize: 10,
-      fontWeight: '800',
-      color: primaryDark,
-      textAlign: 'center',
-      letterSpacing: 0.2,
-    },
     disclaimer: {
       fontSize: 12,
       lineHeight: 18,
-      color: '#64748B',
+      color: '#4A6A8A',
       textAlign: 'center',
       paddingHorizontal: 8,
     },
@@ -289,27 +201,26 @@ function createStyles(primary: string, primaryDark: string) {
 const modalStyles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 61, 115, 0.55)',
+    backgroundColor: 'rgba(15, 61, 115, 0.5)',
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 14,
   },
   card: {
-    backgroundColor: '#FFFFFF',
     borderRadius: 22,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(30, 90, 158, 0.14)',
-    // Altura mínima para que el contenido no colapse a solo el botón.
+    borderColor: 'rgba(30, 90, 158, 0.16)',
     minHeight: 320,
+    backgroundColor: '#EAF6FC',
   },
   scroll: {
     flexGrow: 0,
     flexShrink: 1,
   },
   scrollContent: {
-    paddingHorizontal: 16,
-    paddingTop: 12,
+    paddingHorizontal: 12,
+    paddingTop: 10,
     paddingBottom: 8,
   },
   doneBtn: {
@@ -326,4 +237,3 @@ const modalStyles = StyleSheet.create({
     fontSize: 15,
   },
 });
-

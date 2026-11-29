@@ -4,7 +4,7 @@ export const YOUCAM_METRIC_LABELS: Record<string, string> = {
   hd_redness: 'Eritema',
   hd_oiliness: 'Grasa',
   hd_age_spot: 'Manchas de edad',
-  hd_radiance: 'Brillo',
+  hd_radiance: 'Luminosidad',
   hd_moisture: 'Hidratación',
   hd_dark_circle: 'Ojeras',
   hd_eye_bag: 'Bolsas oculares',

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { GoogleMap, InfoWindowF, useJsApiLoader } from "@react-google-maps/api";
 import { MarkerClusterer } from "@googlemaps/markerclusterer";
+import { googleMapsLoaderOptions } from "./google-maps-loader";
 import type { MapMarker } from "./types";
 
 const DEFAULT_CENTER = { lat: 4.711, lng: -74.0721 }; // Bogotá
@@ -12,7 +13,7 @@ const mapContainerStyle = { width: "100%", height: "100%" };
 const MAP_PLACEHOLDER_CLASS =
   "flex h-[70vh] w-full items-center justify-center rounded-xl border border-border bg-muted text-sm text-muted-foreground";
 
-function mapsApiKey() {
+export function mapsApiKey() {
   return (process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? "").trim();
 }
 
@@ -75,10 +76,7 @@ function RegistryMapLoaded({
   className?: string;
 }) {
   const [authFailure, setAuthFailure] = useState(false);
-  const { isLoaded, loadError } = useJsApiLoader({
-    id: "piel360-google-maps",
-    googleMapsApiKey: apiKey,
-  });
+  const { isLoaded, loadError } = useJsApiLoader(googleMapsLoaderOptions(apiKey));
 
   useEffect(() => {
     const win = window as Window & { gm_authFailure?: () => void };

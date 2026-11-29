@@ -12,6 +12,8 @@ import { ForgotPasswordView } from '../views/auth/forgot-password/ForgotPassword
 import { MainTabNavigator } from './MainTabNavigator';
 import { PhoneVerificationView } from '../views/auth/phone-verification/PhoneVerificationView';
 import { AccountDisabledView } from '../views/account/AccountDisabledView';
+import { TermsAcceptanceView } from '../views/legal/TermsAcceptanceView';
+import { PatientSurveyGate } from '../views/survey/PatientSurveyGate';
 
 export type AuthStackParamList = {
   Login: undefined;
@@ -86,6 +88,12 @@ export function RootNavigator() {
     return <AccountDisabledView />;
   }
 
+  // Sin aceptar la versión vigente de términos y política de datos no entra.
+  // `undefined` (API anterior) no bloquea.
+  if (user && accountStatus?.termsAccepted === false && !needsPhoneVerification) {
+    return <TermsAcceptanceView />;
+  }
+
   return (
     <NavigationContainer
       initialState={initialState}
@@ -95,7 +103,13 @@ export function RootNavigator() {
       }}
     >
       {user ? (
-        needsPhoneVerification ? <PhoneVerificationView /> : <AppNavigator />
+        needsPhoneVerification ? (
+          <PhoneVerificationView />
+        ) : (
+          <PatientSurveyGate>
+            <AppNavigator />
+          </PatientSurveyGate>
+        )
       ) : (
         <AuthNavigator />
       )}

@@ -18,6 +18,7 @@ import {
   type PrebolsaItem,
   type PrebolsaStage,
 } from "@/lib/queries/admin-bolsa-units";
+import { PrebolsaReservedTable } from "@/components/admin/prebolsa-reserved-table";
 
 const STAGE_LABEL: Record<PrebolsaStage, string> = {
   pendingPayment: "Pendiente de pago",
@@ -220,6 +221,11 @@ export function PrebolsaCreditsCard() {
             </li>
           </ol>
         </div>
+
+        <PrebolsaReservedTable
+          items={prebolsa.data?.items ?? []}
+          loading={prebolsa.isLoading}
+        />
       </section>
 
       <Dialog open={open} onOpenChange={setOpen}>

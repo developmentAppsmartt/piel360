@@ -20,12 +20,8 @@ import {
   PASSWORD_STRENGTH_HINT,
   PASSWORD_STRENGTH_MESSAGE,
 } from '../../../../lib/password';
-import { OptionsSelect } from '../../../../components/OptionsSelect';
-import {
-  DEFAULT_PATIENT_DOC_TYPE,
-  PATIENT_DOC_TYPE_OPTIONS,
-  PATIENT_FITZ_OPTIONS,
-} from '../../../../data/patientFormOptions';
+import { PATIENT_FITZ_OPTIONS } from '../../../../data/patientFormOptions';
+import { DocTypeSelect } from '../../../../components/DocTypeSelect';
 import {
   FITZPATRICK_DESCRIPTIONS,
   SURVEY_QUESTIONS,
@@ -89,7 +85,7 @@ export function RegisterForm({ onGoLogin, onStepChange }: RegisterFormProps) {
   const [terms, setTerms] = useState(false);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
-  const [docType, setDocType] = useState<string>(DEFAULT_PATIENT_DOC_TYPE);
+  const [docType, setDocType] = useState<string>('CC');
   const [docNumber, setDocNumber] = useState('');
   const [birthDate, setBirthDate] = useState('');
   const [gender, setGender] = useState<string>('male');
@@ -243,6 +239,9 @@ export function RegisterForm({ onGoLogin, onStepChange }: RegisterFormProps) {
         skinType: surveyAnswers.skin_type || undefined,
         fitzpatrickType: surveyAnswers.fitzpatrick_type || undefined,
         mascotType: surveyAnswers.mascot_type || undefined,
+        // La casilla del registro cubre términos y política de datos.
+        acceptTerms: terms,
+        acceptPrivacy: terms,
       });
 
       const patient = await patientsService.getMyPatient();
@@ -447,13 +446,11 @@ export function RegisterForm({ onGoLogin, onStepChange }: RegisterFormProps) {
 
         <View style={styles.field}>
           <Text style={styles.labelDark}>Tipo Doc</Text>
-          <OptionsSelect
+          <DocTypeSelect
             value={docType}
-            options={PATIENT_DOC_TYPE_OPTIONS}
             onChange={setDocType}
-            placeholder="Seleccionar documento"
-            textColor={branding.colors.text}
-            accentColor={branding.colors.buttonHover}
+            disabled={submitting}
+            triggerStyle={styles.inputCard}
           />
         </View>
 

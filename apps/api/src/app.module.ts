@@ -27,6 +27,9 @@ import { AdminModule } from './admin/admin.module';
 import { RolesModule } from './roles/roles.module';
 import { HealthModule } from './health/health.module';
 import { LeadsModule } from './leads/leads.module';
+import { SupportModule } from './support/support.module';
+import { LegalModule } from './legal/legal.module';
+import { ReferralReportModule } from './referral-report/referral-report.module';
 import { MailModule } from './mail/mail.module';
 import { SmsModule } from './sms/sms.module';
 import { CommonModule } from './common/common.module';
@@ -45,11 +48,13 @@ import { AgendaModule } from './agenda/agenda.module';
 import { AnalysisConditionsModule } from './analysis-conditions/analysis-conditions.module';
 import { AppConfigModule } from './app-config/app-config.module';
 import { OrganizationsModule } from './organizations/organizations.module';
+import { ReferralReportModule } from './referral-report/referral-report.module';
 import { SpecialtyAccessModule } from './specialty-access/specialty-access.module';
 import { ModeratorsModule } from './moderators/moderators.module';
 import { SpecialtiesModule } from './specialties/specialties.module';
 import { LaborTechnicianProfilesModule } from './labor-technician-profiles/labor-technician-profiles.module';
 import { BrandingModule } from './branding/branding.module';
+import { SupportModule } from './support/support.module';
 
 @Module({
   imports: [
@@ -97,6 +102,9 @@ import { BrandingModule } from './branding/branding.module';
     RolesModule,
     HealthModule,
     LeadsModule,
+    SupportModule,
+    LegalModule,
+    ReferralReportModule,
     ProductsModule,
     RoutinesModule,
     TreatmentsModule,
@@ -110,10 +118,12 @@ import { BrandingModule } from './branding/branding.module';
     AnalysisConditionsModule,
     AppConfigModule,
     OrganizationsModule,
+    ReferralReportModule,
     ModeratorsModule,
     SpecialtiesModule,
     LaborTechnicianProfilesModule,
     BrandingModule,
+    SupportModule,
   ],
   controllers: [AppController, RecaptchaBridgeController],
   providers: [AppService, { provide: APP_GUARD, useClass: ThrottlerGuard }],

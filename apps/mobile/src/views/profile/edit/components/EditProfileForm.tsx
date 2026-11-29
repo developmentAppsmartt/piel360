@@ -10,15 +10,13 @@ import { AppIcon } from '../../../../components/AppIcon';
 import { LocationPicker } from '../../../../components/maps/LocationPicker';
 import { useBranding } from '../../../../context/BrandingContext';
 import { resolveLatestFitzpatrickType } from '../../../../data/fitzpatrickLabels';
-import { OptionsSelect } from '../../../../components/OptionsSelect';
 import {
-  PATIENT_DOC_TYPE_OPTIONS,
   PATIENT_GENDER_OPTIONS,
   PATIENT_MASCOT_OPTIONS,
   PATIENT_SKIN_OPTIONS,
-  normalizePatientDocType,
 } from '../../../../data/patientFormOptions';
 import { FitzpatrickTypePicker } from '../../../doctor/create-patient/components/FitzpatrickTypePicker';
+import { DocTypeSelect } from '../../../../components/DocTypeSelect';
 import { ApiError } from '../../../../services/api.client';
 import {
   patientsService,
@@ -94,9 +92,7 @@ export function EditProfileForm({
   const [phoneNational, setPhoneNational] = useState(initialSplit.national);
   const [originalPhoneDigits, setOriginalPhoneDigits] = useState(initialPhone);
   const [phoneTicket, setPhoneTicket] = useState<string | null>(null);
-  const [docType, setDocType] = useState(
-    normalizePatientDocType(patient.docType),
-  );
+  const [docType, setDocType] = useState(patient.docType ?? 'CC');
   const [docNumber, setDocNumber] = useState(patient.docNumber ?? '');
   const [birthDate, setBirthDate] = useState(toDateInput(patient.birthDate));
   const [gender, setGender] = useState(patient.gender ?? '');
@@ -238,13 +234,11 @@ export function EditProfileForm({
 
         <View style={styles.field}>
           <Text style={styles.label}>Tipo identificación</Text>
-          <OptionsSelect
+          <DocTypeSelect
             value={docType}
-            options={PATIENT_DOC_TYPE_OPTIONS}
             onChange={setDocType}
-            placeholder="Seleccionar documento"
-            textColor={branding.colors.text}
-            accentColor={branding.colors.buttonHover}
+            disabled={submitting}
+            triggerStyle={styles.input}
           />
         </View>
 

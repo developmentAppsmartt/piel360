@@ -10,11 +10,8 @@ import { KeyboardAwareScrollView } from '../../../../components/KeyboardAwareScr
 import { BirthDateField } from '../../../../components/BirthDateField';
 import { LocationPicker } from '../../../../components/maps/LocationPicker';
 import { useBranding } from '../../../../context/BrandingContext';
-import { OptionsSelect } from '../../../../components/OptionsSelect';
 import { PhoneSplitInputs } from '../../../../components/auth/PhoneSplitInputs';
 import {
-  DEFAULT_PATIENT_DOC_TYPE,
-  PATIENT_DOC_TYPE_OPTIONS,
   PATIENT_GENDER_OPTIONS,
   PATIENT_MASCOT_OPTIONS,
   PATIENT_SKIN_OPTIONS,
@@ -23,6 +20,7 @@ import {
   EMPTY_CLINICAL_PROFILE,
   type ClinicalProfileDraft,
 } from '../../../../data/clinicalHistoryOptions';
+import { DocTypeSelect } from '../../../../components/DocTypeSelect';
 import { chronologicalAgeYears } from '../../../../data/skinAge';
 import {
   resolveCreatePatientSubmit,
@@ -56,7 +54,7 @@ export function CreatePatientForm({ onNext }: CreatePatientFormProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [createAppAccess, setCreateAppAccess] = useState(false);
-  const [docType, setDocType] = useState<string>(DEFAULT_PATIENT_DOC_TYPE);
+  const [docType, setDocType] = useState<string>('CC');
   const [docNumber, setDocNumber] = useState('');
   const [gender, setGender] = useState('');
   const [address, setAddress] = useState('');
@@ -158,13 +156,10 @@ export function CreatePatientForm({ onNext }: CreatePatientFormProps) {
 
         <View style={styles.field}>
           <Text style={styles.label}>Tipo identificación</Text>
-          <OptionsSelect
+          <DocTypeSelect
             value={docType}
-            options={PATIENT_DOC_TYPE_OPTIONS}
             onChange={setDocType}
-            placeholder="Seleccionar documento"
-            textColor={text}
-            accentColor={branding.colors.buttonHover}
+            triggerStyle={styles.input}
           />
         </View>
 

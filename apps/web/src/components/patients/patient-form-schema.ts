@@ -9,7 +9,6 @@ import {
   type PatientClinicalHistoryInput,
   type PatientClinicalProfile,
 } from "@piel360/shared";
-import { normalizePatientDocType } from "@/lib/patient-form-options";
 import type { ClinicalHistoryGroups } from "@/lib/queries/patient-clinical-history";
 import type { Patient, PatientInput } from "@/lib/queries/patients";
 
@@ -114,7 +113,7 @@ export function patientFormDefaults(
     email: patient?.email ?? "",
     password: "",
     createAppAccess: false,
-    docType: normalizePatientDocType(patient?.docType),
+    docType: patient?.docType ?? "CC",
     docNumber: patient?.docNumber ?? "",
     gender: patient?.gender ?? "",
     address: patient?.address ?? "",

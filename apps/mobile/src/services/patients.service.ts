@@ -97,6 +97,15 @@ export const patientsService = {
     );
   },
 
+  async getMySurvey(): Promise<{
+    surveyCompletedAt: string | null;
+    surveyResponses: unknown;
+    skinType: string | null;
+    fitzpatrickType: string | null;
+  }> {
+    return apiRequest('/me/survey', { auth: true });
+  },
+
   async submitSurvey(input: {
     skinType?: string;
     fitzpatrickType?: string;

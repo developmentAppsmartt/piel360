@@ -1,6 +1,10 @@
 /** Espejo de `youcam-score-config` en @piel360/shared (GET /auth/me/score-config).
  * Si cambias la herencia allá, cámbiala aquí. */
 import { youcamMetricAdvice } from './youcamMetricCopy';
+import {
+  parseDescriptiveTexts,
+  type YoucamDescriptiveTexts,
+} from './youcamDescriptiveTexts';
 import type { YoucamScoreBand } from '../types/analysis';
 
 export type YoucamMetricScoreConfig = {
@@ -9,7 +13,7 @@ export type YoucamMetricScoreConfig = {
   texts?: Partial<Record<YoucamScoreBand, string | null>>;
 };
 
-export type YoucamScoreConfig = {
+export type YoucamScoreConfig = YoucamDescriptiveTexts & {
   metrics: Record<string, YoucamMetricScoreConfig>;
 };
 
@@ -50,11 +54,12 @@ export function scoreConfigKey(
 export function normalizeYoucamScoreConfig(raw: unknown): YoucamScoreConfig {
   if (!raw || typeof raw !== 'object') return DEFAULT_YOUCAM_SCORE_CONFIG;
   const obj = raw as Record<string, unknown>;
+  const descriptive = parseDescriptiveTexts(obj);
   const metrics =
     obj.metrics && typeof obj.metrics === 'object'
       ? (obj.metrics as Record<string, YoucamMetricScoreConfig>)
       : null;
-  if (metrics) return { metrics };
+  if (metrics) return { metrics, ...descriptive };
   // Por si el cuerpo ya es el mapa de métricas.
   const keys = Object.keys(obj);
   if (
@@ -65,7 +70,13 @@ export function normalizeYoucamScoreConfig(raw: unknown): YoucamScoreConfig {
         k.includes(':'),
     )
   ) {
-    return { metrics: obj as Record<string, YoucamMetricScoreConfig> };
+    return {
+      metrics: obj as Record<string, YoucamMetricScoreConfig>,
+      ...descriptive,
+    };
+  }
+  if (descriptive.skinTypeTexts || descriptive.fitzpatrickTexts) {
+    return { metrics: {}, ...descriptive };
   }
   return DEFAULT_YOUCAM_SCORE_CONFIG;
 }

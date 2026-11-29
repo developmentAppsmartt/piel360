@@ -689,7 +689,7 @@ export function HomeView({
           onOpenProfile={onOpenProfile}
         >
           <ScrollView
-            style={{ flex: 1, backgroundColor: '#FFFFFF' }}
+            style={{ flex: 1, backgroundColor: '#EAF6FC' }}
             contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
             showsVerticalScrollIndicator={false}
           >
