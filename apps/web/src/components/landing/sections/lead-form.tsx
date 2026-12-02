@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { CheckCircle2, X } from "lucide-react";
+import { CheckCircle2, Mail, X } from "lucide-react";
 import type { LeadIntent, LeadInterest } from "@piel360/shared";
 import { PhoneField } from "@/components/ui/phone-field";
 import { cn } from "@/lib/utils";
 import type { LandingContent } from "../content/types";
 import { LEAD_FORM_ID, LEAD_PRESET_EVENT, type LeadPreset } from "../lead-cta";
-import { SectionHeading, btnPrimary, btnSecondary, sectionWrap } from "../landing-ui";
+import { btnPrimary, sectionWrap } from "../landing-ui";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000/api";
 const INTERESTS: LeadInterest[] = ["aesthetic", "derm", "both"];
@@ -20,8 +20,9 @@ declare global {
   }
 }
 
+const labelClass = "text-sm font-medium text-slate-300";
 const inputClass =
-  "mt-1.5 block min-h-12 w-full rounded-xl border border-(--landing-line) bg-white px-4 text-base text-(--landing-ink) placeholder:text-slate-400 focus:border-(--landing-electric) focus:outline-none focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-(--landing-electric)";
+  "mt-1.5 block min-h-12 w-full rounded-xl border border-white/10 bg-[#0b1527] px-4 text-base text-white placeholder:text-slate-500 focus:border-(--landing-electric) focus:outline-none focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-(--landing-electric)";
 
 function utmParams() {
   const params = new URLSearchParams(window.location.search);
@@ -90,31 +91,51 @@ export function LeadForm({
   }
 
   return (
-    <section id={LEAD_FORM_ID} className="scroll-mt-16 py-16 sm:py-24">
-      <div className={`${sectionWrap} grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:items-center`}>
-        <SectionHeading align="left" kicker={content.kicker} title={content.title} text={content.text} />
+    <section id={LEAD_FORM_ID} className="scroll-mt-16 bg-[#05101f] py-16 text-white sm:py-24">
+      <div className={`${sectionWrap} grid gap-12 lg:grid-cols-[1fr_1.05fr] lg:items-center`}>
+        <div>
+          <p className="inline-flex items-center gap-2 rounded-full border border-[#2dd4bf]/40 px-3 py-1 text-xs font-bold tracking-[0.15em] text-[#5eead4] uppercase">
+            <span className="size-2 rounded-full bg-[#2dd4bf]" aria-hidden />
+            {content.responseTime}
+          </p>
+          <h2 className="mt-6 text-4xl leading-[1.05] font-extrabold tracking-tight text-balance text-white sm:text-5xl lg:text-6xl">
+            {content.title} <span className="block text-[#5eead4]">{content.titleAccent}</span>
+          </h2>
+          <p className="mt-5 max-w-md text-lg text-slate-300">{content.text}</p>
+          <a
+            href={`mailto:${content.email}`}
+            className="mt-8 inline-flex items-center gap-3 text-slate-200 transition-colors hover:text-white"
+          >
+            <span className="flex size-10 items-center justify-center rounded-full border border-white/15">
+              <Mail className="size-4 text-[#5eead4]" aria-hidden />
+            </span>
+            {content.email}
+          </a>
+        </div>
 
-        <form
-          onSubmit={onSubmit}
-          className="landing-holo-border rounded-[2rem] bg-white p-6 shadow-[0_40px_100px_-50px_rgba(29,107,255,0.6)] sm:p-8"
-        >
+        <form onSubmit={onSubmit} className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-6 sm:p-8">
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="text-sm font-semibold text-(--landing-navy)">
+            <label className={labelClass}>
               {content.fields.name}
               <input name="name" required minLength={2} maxLength={120} autoComplete="name" className={inputClass} />
             </label>
-            <label className="text-sm font-semibold text-(--landing-navy)">
+            <label className={labelClass}>
               {content.fields.business}
               <input name="business" required minLength={2} maxLength={160} autoComplete="organization" className={inputClass} />
             </label>
-            <label className="text-sm font-semibold text-(--landing-navy)">
+            <label className={labelClass}>
               {content.fields.email}
               <input name="email" type="email" required maxLength={160} autoComplete="email" className={inputClass} />
             </label>
-            <label className="text-sm font-semibold text-(--landing-navy)">
+            <label className={labelClass}>
               {content.fields.phone}
               <input type="hidden" name="phone" value={phone} />
-              <PhoneField value={phone} onChange={setPhone} required className="mt-1.5 h-11 bg-white" />
+              <PhoneField
+                value={phone}
+                onChange={setPhone}
+                required
+                className="mt-1.5 h-12 rounded-xl border-white/10 bg-[#0b1527] text-white"
+              />
             </label>
           </div>
 
@@ -126,35 +147,24 @@ export function LeadForm({
             </label>
           </div>
 
-          <fieldset className="mt-5">
-            <legend className="text-sm font-semibold text-(--landing-navy)">{content.fields.interest}</legend>
-            <div className="mt-2 grid grid-cols-3 gap-2">
+          <label className={cn(labelClass, "mt-4 block")}>
+            {content.fields.interest}
+            <select
+              name="interest"
+              value={interest}
+              onChange={(e) => setInterest(e.target.value as LeadInterest)}
+              className={inputClass}
+            >
               {INTERESTS.map((value) => (
-                <label
-                  key={value}
-                  className={cn(
-                    "flex min-h-12 cursor-pointer items-center justify-center rounded-xl border px-2 text-center text-sm font-semibold transition-colors has-focus-visible:outline-[3px] has-focus-visible:outline-offset-2 has-focus-visible:outline-(--landing-electric)",
-                    interest === value
-                      ? "border-(--landing-electric) bg-[#eaf1ff] text-(--landing-electric)"
-                      : "border-(--landing-line) text-(--landing-muted) hover:border-(--landing-medical)",
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name="interest"
-                    value={value}
-                    checked={interest === value}
-                    onChange={() => setInterest(value)}
-                    className="sr-only"
-                  />
+                <option key={value} value={value}>
                   {content.interests[value]}
-                </label>
+                </option>
               ))}
-            </div>
-          </fieldset>
+            </select>
+          </label>
 
           {plan || customPlan ? (
-            <p className="mt-4 flex items-center justify-between gap-2 rounded-xl bg-(--landing-mist) px-4 py-2.5 text-sm text-(--landing-navy)">
+            <p className="mt-4 flex items-center justify-between gap-2 rounded-xl bg-white/[0.06] px-4 py-2.5 text-sm text-slate-200">
               <span>{plan ? `Plan: ${plan.name}` : "Plan a la medida"}</span>
               <button
                 type="button"
@@ -162,7 +172,7 @@ export function LeadForm({
                   setPlan(null);
                   setCustomPlan(false);
                 }}
-                className="inline-flex size-8 items-center justify-center rounded-full hover:bg-white"
+                className="inline-flex size-8 items-center justify-center rounded-full hover:bg-white/10"
                 aria-label="Quitar el plan elegido"
               >
                 <X className="size-4" />
@@ -174,23 +184,30 @@ export function LeadForm({
             <button type="submit" value="demo" disabled={status === "sending"} className={cn(btnPrimary, "disabled:opacity-60")}>
               {status === "sending" ? content.sending : content.ctaDemo}
             </button>
-            <button type="submit" value="meeting" disabled={status === "sending"} className={cn(btnSecondary, "disabled:opacity-60")}>
+            <button
+              type="submit"
+              value="meeting"
+              disabled={status === "sending"}
+              className="inline-flex min-h-12 items-center justify-center rounded-full border border-white/25 px-6 text-sm font-semibold text-white transition-colors hover:bg-white/10 disabled:opacity-60"
+            >
               {content.ctaMeeting}
             </button>
           </div>
 
-          <div aria-live="polite" className="mt-4 min-h-6 text-sm">
+          <div aria-live="polite" className="mt-4 min-h-6 text-center text-sm">
             {status === "sent" ? (
-              <p className="flex items-start gap-2 font-semibold text-emerald-700">
+              <p className="flex items-start justify-center gap-2 font-semibold text-emerald-300">
                 <CheckCircle2 className="size-5 shrink-0" aria-hidden />
                 {content.success}
               </p>
             ) : status === "error" ? (
-              <p role="alert" className="font-semibold text-red-700">
+              <p role="alert" className="font-semibold text-red-300">
                 {content.error}
               </p>
             ) : (
-              <p className="text-(--landing-muted)">{content.privacy}</p>
+              <p className="text-slate-400">
+                {content.noSpam} {content.privacy}
+              </p>
             )}
           </div>
         </form>

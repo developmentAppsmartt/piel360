@@ -2,7 +2,8 @@ import { Check, ShieldCheck } from "lucide-react";
 import type { LandingContent } from "../content/types";
 import { Reveal } from "../reveal";
 import { SectionHeading, sectionWrap } from "../landing-ui";
-import { BodyMap } from "../visuals/body-map";
+import { BodyMap3D } from "../visuals/body-map-3d";
+import { riskCounts } from "../visuals/body-map-points";
 import { FaceHeatmap } from "../visuals/face-heatmap";
 
 /** Módulo 1: los 15 parámetros y el mapa de calor. */
@@ -37,11 +38,13 @@ export function AestheticModule({ content }: { content: LandingContent["aestheti
 /** Módulo 2: capacidades y el mapa corporal. Fondo oscuro para el contraste
  * entre los dos servicios. */
 export function DermModule({ content }: { content: LandingContent["derm"] }) {
+  const counts = riskCounts();
+  const totalPoints = counts.low + counts.medium + counts.high;
   return (
     <section className="bg-[#07182f] py-16 text-white sm:py-24">
       <div className={`${sectionWrap} grid items-center gap-12 lg:grid-cols-2`}>
-        <Reveal className="order-last lg:order-first">
-          <BodyMap className="mx-auto aspect-square w-full max-w-md" />
+        <Reveal className="order-last w-full lg:order-first">
+          <BodyMap3D copy={{ ...content.bodyMap, completed: content.bodyMap.completed(totalPoints) }} />
         </Reveal>
         <div>
           <SectionHeading align="left" tone="dark" kicker={content.kicker} title={content.title} text={content.text} />

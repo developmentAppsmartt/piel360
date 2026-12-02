@@ -1,5 +1,5 @@
 import { ChevronDown, Quote } from "lucide-react";
-import type { LandingContent } from "../content/types";
+import type { FaqBlock, LandingContent } from "../content/types";
 import { Reveal } from "../reveal";
 import { PendingBadge, SectionHeading, sectionWrap } from "../landing-ui";
 
@@ -33,6 +33,52 @@ export function Testimonials({ content }: { content: LandingContent["testimonial
   );
 }
 
+function FaqAnswer({ blocks }: { blocks: FaqBlock[] }) {
+  return (
+    <div className="space-y-3 px-5 pb-5 text-(--landing-muted)">
+      {blocks.map((block, i) =>
+        "p" in block ? (
+          <p key={i}>{block.p}</p>
+        ) : "list" in block ? (
+          <ul key={i} className="list-disc space-y-1.5 pl-5">
+            {block.list.map((entry) => (
+              <li key={entry}>{entry}</li>
+            ))}
+          </ul>
+        ) : (
+          <div key={i} className="overflow-x-auto rounded-xl border border-(--landing-line)">
+            <table className="w-full min-w-[32rem] text-left text-sm">
+              <thead className="bg-(--landing-mist) text-(--landing-navy)">
+                <tr>
+                  {block.table.head.map((cell) => (
+                    <th key={cell} scope="col" className="px-3 py-2 font-semibold">
+                      {cell}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {block.table.rows.map(([label, ...cells]) => (
+                  <tr key={label} className="border-t border-(--landing-line) align-top">
+                    <th scope="row" className="px-3 py-2 font-semibold text-(--landing-navy)">
+                      {label}
+                    </th>
+                    {cells.map((cell, j) => (
+                      <td key={j} className="px-3 py-2">
+                        {cell}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ),
+      )}
+    </div>
+  );
+}
+
 /** Preguntas en `<details>`: accesibles con teclado y sin JS. Las mismas
  * alimentan el JSON-LD `FAQPage` (landing-json-ld.tsx). */
 export function Faq({ content }: { content: LandingContent["faq"] }) {
@@ -50,7 +96,7 @@ export function Faq({ content }: { content: LandingContent["faq"] }) {
                 {item.q}
                 <ChevronDown className="size-5 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
               </summary>
-              <p className="px-5 pb-5 text-(--landing-muted)">{item.a}</p>
+              <FaqAnswer blocks={item.a} />
             </details>
           ))}
         </div>

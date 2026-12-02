@@ -1,4 +1,17 @@
-import type { LandingContent } from "./content/types";
+import type { FaqBlock, LandingContent } from "./content/types";
+
+/** El schema pide texto plano: viñetas en líneas y la tabla fila por fila. */
+function faqAnswerText(blocks: FaqBlock[]): string {
+  return blocks
+    .map((block) =>
+      "p" in block
+        ? block.p
+        : "list" in block
+          ? block.list.map((entry) => `• ${entry}`).join("\n")
+          : block.table.rows.map((row) => row.join(" | ")).join("\n"),
+    )
+    .join("\n");
+}
 
 /** Schema.org de la landing: la organización, el producto y las preguntas
  * frecuentes (las mismas que se ven en la página). */
@@ -27,7 +40,7 @@ export function LandingJsonLd({ content, siteUrl }: { content: LandingContent; s
         mainEntity: content.faq.items.map((item) => ({
           "@type": "Question",
           name: item.q,
-          acceptedAnswer: { "@type": "Answer", text: item.a },
+          acceptedAnswer: { "@type": "Answer", text: faqAnswerText(item.a) },
         })),
       },
     ],

@@ -2,14 +2,19 @@ import type { PublicPlan } from "@/lib/public-plans";
 import type { LandingContent } from "./content/types";
 import { LandingAnalytics } from "./landing-analytics";
 import { LandingJsonLd } from "./landing-json-ld";
+import { BeforeAfter } from "./sections/before-after";
 import { Benefits, UseCases } from "./sections/benefits";
 import { DualValue } from "./sections/dual-value";
 import { Hero } from "./sections/hero";
 import { HowItWorks } from "./sections/how-it-works";
+import { Impact } from "./sections/impact";
 import { LandingFooter } from "./sections/landing-footer";
 import { LandingHeader } from "./sections/landing-header";
 import { LeadForm } from "./sections/lead-form";
+import { Levers } from "./sections/levers";
+import { PatientJourney } from "./sections/patient-journey";
 import { Pricing } from "./sections/pricing";
+import { Problem } from "./sections/problem";
 import { AestheticModule, DermModule } from "./sections/service-modules";
 import { Faq, Testimonials } from "./sections/testimonials-faq";
 import { WhatIs } from "./sections/what-is";
@@ -37,6 +42,11 @@ export function CommercialLanding({
       <main id="contenido">
         <Hero content={content.hero} />
         <DualValue content={content.dual} />
+        <Problem content={content.business.problem} />
+        <PatientJourney content={content.business.journey} />
+        <BeforeAfter content={content.business.beforeAfter} />
+        <Levers content={content.business.levers} />
+        <Impact content={content.business.impact} />
         <WhatIs content={content.whatIs} />
         <AestheticModule content={content.aesthetic} />
         <DermModule content={content.derm} />

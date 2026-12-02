@@ -39,7 +39,7 @@ const USE_CASE_ICONS = [Stethoscope, Hospital, Building2, Sparkles, Scissors, He
 
 export function Benefits({ content }: { content: LandingContent["benefits"] }) {
   return (
-    <section className="py-16 sm:py-24">
+    <section id="beneficios" className="scroll-mt-20 py-16 sm:py-24">
       <div className={sectionWrap}>
         <SectionHeading kicker={content.kicker} title={content.title} />
         <div className="mt-12 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">

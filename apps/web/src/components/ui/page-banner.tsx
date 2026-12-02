@@ -84,12 +84,13 @@ export function PageBanner({
             {subtitle ? (
               <p className={cn("mt-0.5 text-sm", brand ? "text-blue-100" : "text-muted-foreground")}>{subtitle}</p>
             ) : null}
+            {/* Debajo del título y no a su lado: los chips largos (paciente,
+                fecha y zona) lo aplastaban hasta partirlo palabra por palabra. */}
+            {aside ? <div className="mt-3">{aside}</div> : null}
           </div>
-          {aside ? <div className="hidden shrink-0 lg:block">{aside}</div> : null}
         </div>
         {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
       </div>
-      {aside ? <div className="mt-3 lg:hidden">{aside}</div> : null}
     </section>
   );
 }

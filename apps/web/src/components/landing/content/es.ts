@@ -1,3 +1,5 @@
+import { businessEs } from "./es-business";
+import { faqEs } from "./es-faq";
 import type { LandingContent } from "./types";
 
 const formatCount = (n: number) => n.toLocaleString("es-CO");
@@ -12,16 +14,19 @@ export const landingEs: LandingContent = {
   nav: {
     links: [
       { label: "Servicios", href: "#servicios" },
+      { label: "Problema", href: "#problema" },
       { label: "Cómo funciona", href: "#como-funciona" },
+      { label: "Beneficios", href: "#beneficios" },
       { label: "Planes", href: "#planes" },
-      { label: "Preguntas", href: "#preguntas" },
+      { label: "FAQ", href: "#preguntas" },
     ],
     login: "Ingresar",
     cta: "Solicitar demo",
   },
   hero: {
     eyebrow: "Inteligencia Artificial aplicada a la piel",
-    title: "Inteligencia Artificial para el Futuro del Diagnóstico Dermatológico y la Medicina Estética",
+    title:
+      "Inteligencia Artificial para el Futuro del Diagnóstico Dermatológico, la Medicina Estética y Cosmetología",
     subtitle:
       "Transforme su clínica, spa médico o consultorio con una plataforma inteligente capaz de analizar la piel en segundos, detectar alteraciones cutáneas y recomendar tratamientos personalizados.",
     tagline: "Explora tu piel, entiende tu salud.",
@@ -29,9 +34,9 @@ export const landingEs: LandingContent = {
     ctaVideo: "Ver Video",
     ctaPlans: "Conocer Planes",
     stats: [
-      { value: "Segundos", label: "para tener el resultado" },
-      { value: "15", label: "parámetros estéticos" },
-      { value: "2", label: "análisis con IA en una plataforma" },
+      { value: "<10s", label: "por análisis" },
+      { value: "15+", label: "parámetros de piel" },
+      { value: "360°", label: "seguimiento clínico" },
     ],
     videoPending: "El video de presentación estará disponible muy pronto.",
   },
@@ -99,7 +104,18 @@ export const landingEs: LandingContent = {
       "Historial completo",
     ],
     disclaimer: "La IA apoya al médico: nunca lo reemplaza. La decisión clínica es siempre del profesional.",
+    bodyMap: {
+      title: "Body Mapping · Mapa corporal",
+      completed: (points) => `Escaneo completado · ${points} puntos`,
+      male: "Paciente masculino",
+      female: "Paciente femenina",
+      frontView: "vista frontal",
+      risk: { low: "Riesgo bajo", medium: "Riesgo medio", high: "Riesgo alto" },
+      noteTitle: "Vista corporal",
+      note: "Cada punto es una lesión registrada. La IA prioriza las de riesgo alto para revisión médica y compara su evolución entre consultas.",
+    },
   },
+  business: businessEs,
   steps: {
     kicker: "¿Cómo funciona?",
     title: "De la foto a la recomendación en 5 pasos",
@@ -145,21 +161,29 @@ export const landingEs: LandingContent = {
     kicker: "Planes y precios",
     title: "Elija el plan de su consulta",
     text: "Precios vigentes del catálogo de PIEL 360. ¿Necesita más volumen o varias sedes? Armamos un plan a la medida.",
-    tabs: { aesthetic: "Planes de Análisis Estético", derm: "Planes de Análisis Dermatológico" },
+    tabs: { aesthetic: "Análisis estético", derm: "Análisis dermatológico" },
     perPeriod: (days) => (days === 30 ? "/ mes" : days === 365 ? "/ año" : `/ ${days} días`),
-    analyses: (n) => `${formatCount(n)} análisis incluidos`,
-    users: (n) => (n === 1 ? "1 usuario" : `Hasta ${formatCount(n)} usuarios`),
+    users: (n) => (n === 1 ? "1" : `Hasta ${formatCount(n)}`),
     popular: "Recomendado",
-    ctaBuy: "Lo quiero",
-    ctaDemo: "Solicitar demostración",
     custom: {
       title: "A la medida",
-      text: "Volumen alto, varias sedes o integración con su sistema. Cuéntenos qué necesita.",
-      cta: "Hablar con ventas",
+      text: "¿Volumen alto, varias sedes o integración con su sistema?",
+      cta: "Cotizar",
     },
-    empty: "Solicite su cotización y le enviamos los planes vigentes.",
-    compareTitle: "Qué incluye cada plan",
+    empty: "Por ahora no hay planes de este tipo publicados. Solicite su cotización y le enviamos los vigentes.",
     taxNote: "Precios en pesos colombianos. El IVA se incluye cuando aplica.",
+    typeLabel: "Tipo de análisis",
+    segments: { individual: "Planes individuales", business: "Planes empresariales" },
+    showing: (count, segment, type) => {
+      const one = count === 1;
+      const kind =
+        segment === "individual" ? (one ? "individual" : "individuales") : one ? "empresarial" : "empresariales";
+      return `Mostrando ${count} ${one ? "plan" : "planes"} ${kind} de ${type}`;
+    },
+    choosePlan: "Elegir plan",
+    groups: { volume: "Volumen", features: "Qué incluye" },
+    rows: { analyses: "Análisis incluidos", users: "Usuarios" },
+    featureColumn: "Características",
   },
   testimonials: {
     kicker: "Casos de éxito",
@@ -186,52 +210,19 @@ export const landingEs: LandingContent = {
       },
     ],
   },
-  faq: {
-    kicker: "Preguntas frecuentes",
-    title: "Lo que más nos preguntan",
-    items: [
-      {
-        q: "¿Qué necesito para hacer un análisis estético?",
-        a: "Solo un celular o una tablet con cámara y la app de PIEL 360. No hace falta ningún equipo adicional.",
-      },
-      {
-        q: "¿Cuánto tarda un análisis?",
-        a: "Los resultados llegan en segundos, así que se pueden revisar con el paciente en la misma consulta.",
-      },
-      {
-        q: "¿El análisis dermatológico reemplaza al médico?",
-        a: "No. La IA es una herramienta de apoyo: ayuda a priorizar y documentar, pero el diagnóstico y la conducta son siempre del profesional.",
-      },
-      {
-        q: "¿Qué evalúa el análisis estético?",
-        a: "Quince parámetros, entre ellos edad de la piel, arrugas, poros, manchas, hidratación, oleosidad y ojeras, cada uno con su puntaje y su mapa sobre el rostro.",
-      },
-      {
-        q: "¿Puedo comparar la evolución de un paciente?",
-        a: "Sí. Cada análisis queda en la historia del paciente y se puede comparar con los anteriores, con fechas y puntajes.",
-      },
-      {
-        q: "¿Puedo contratar solo uno de los dos servicios?",
-        a: "Sí. Hay planes de análisis estético y planes de análisis dermatológico, y también se pueden combinar.",
-      },
-      {
-        q: "¿Sirve para una clínica con varios profesionales?",
-        a: "Sí. Los planes para empresas incluyen varios usuarios y un panel para administrar el equipo.",
-      },
-      {
-        q: "¿Cómo se protegen los datos de mis pacientes?",
-        a: "La información viaja cifrada, el acceso es por usuario y rol, y cada profesional solo ve a sus pacientes.",
-      },
-    ],
-  },
+  faq: faqEs,
   form: {
     kicker: "Hablemos",
-    title: "Lleve la IA a su consulta",
-    text: "Déjenos sus datos y un asesor le contacta para mostrarle PIEL 360 con sus propios casos.",
+    title: "Explore su piel.",
+    titleAccent: "Entienda su salud.",
+    text: "Agende una demo de 30 minutos y vea PIEL 360 funcionando en su clínica.",
+    responseTime: "Respondemos en menos de 24 h",
+    email: "contacto@piel360.com",
+    noSpam: "Sin spam. Sus datos están seguros.",
     fields: {
-      name: "Nombre completo",
-      business: "Clínica o negocio",
-      email: "Correo electrónico",
+      name: "Nombre",
+      business: "Clínica / negocio",
+      email: "Email",
       phone: "Teléfono",
       interest: "Servicio de interés",
     },
@@ -247,7 +238,7 @@ export const landingEs: LandingContent = {
     tagline: "Explora tu piel, entiende tu salud.",
     contactTitle: "Contacto",
     contact: [
-      { label: "Correo de ventas", href: "#", pending: true },
+      { label: "contacto@piel360.com", href: "mailto:contacto@piel360.com" },
       { label: "WhatsApp", href: "#", pending: true },
     ],
     socialTitle: "Redes",
