@@ -9,6 +9,7 @@ import {
   toPublicProviderPermissions,
 } from "@piel360/shared";
 import { DepletedCreditsNotice } from "@/components/doctor/depleted-credits-notice";
+import { LowCreditsBanner } from "@/components/doctor/low-credits-banner";
 import { NoActivePlanNotice } from "@/components/doctor/no-active-plan-notice";
 import { PanelShell } from "@/components/layout/panel-shell";
 import { clinicalRouteAllowed } from "@/lib/clinical-panel-permissions";
@@ -105,6 +106,12 @@ export default async function DoctorPanelLayout({
         <DepletedCreditsNotice
           userId={session.sub}
           depletedPlans={account.depletedPlans}
+        />
+      ) : null}
+      {active && !planRestricted && account?.lowCreditPlans?.length ? (
+        <LowCreditsBanner
+          userId={session.sub}
+          lowCreditPlans={account.lowCreditPlans}
         />
       ) : null}
       {children}

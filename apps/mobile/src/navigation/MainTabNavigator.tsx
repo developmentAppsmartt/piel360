@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon } from '../components/AppIcon';
 import { Icons, type AppIconName } from '../components/icons';
 import { DepletedCreditsModal } from '../components/DepletedCreditsModal';
+import { LowCreditsBanner } from '../components/LowCreditsBanner';
 import { NoActivePlanModal } from '../components/NoActivePlanModal';
 import { useAuth } from '../context/AuthContext';
 import { useBranding } from '../context/BrandingContext';
@@ -326,6 +327,16 @@ export function MainTabNavigator() {
 
   return (
     <View style={[styles.shell, branding.colors.screenBackground ? { backgroundColor: branding.colors.screenBackground } : null]}>
+      {isDoctor &&
+      doctorActive &&
+      !planRestricted &&
+      user &&
+      accountStatus?.lowCreditPlans?.length ? (
+        <LowCreditsBanner
+          userId={user.id}
+          lowCreditPlans={accountStatus.lowCreditPlans}
+        />
+      ) : null}
       <View style={styles.content}>
         {doctorActive &&
         (activeTab === 'home' || (!isDoctor && activeTab === 'analysis')) ? (

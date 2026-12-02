@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import {
-  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -13,12 +12,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AppIcon } from '../AppIcon';
-import { Icons } from '../icons';
+import { BrandLogo } from '../BrandLogo';
+import { Icons, type AppIconName } from '../icons';
 import { useBranding } from '../../context/BrandingContext';
 
-/** Flyer oficial: logo sin fondo + copy «Lo que no se mide no se mejora». */
-const ABOUT_ART = require('../../../assets/Acerca-de-nosotros.png');
-const ABOUT_ART_RATIO = 1616 / 1062;
+const PILLARS: ReadonlyArray<{
+  icon: AppIconName;
+  label: string;
+}> = [
+  { icon: Icons.dermAnalysis, label: 'Dermatológico' },
+  { icon: Icons.aesthetic, label: 'Estético' },
+  { icon: Icons.fototipo, label: 'Fototipo' },
+];
 
 function appVersion(): string {
   return (
@@ -35,7 +40,7 @@ type AboutPiel360ContentProps = {
   compact?: boolean;
 };
 
-/** Contenido de «Acerca de» a partir del flyer oficial. */
+/** «Acerca de» con componentes propios (sin flyer raster). */
 export function AboutPiel360Content({
   onClose,
   showClose = false,
@@ -50,14 +55,13 @@ export function AboutPiel360Content({
     contentMaxWidth ?? width - 32,
     compact ? 420 : 560,
   );
-  const artHeight = contentWidth * ABOUT_ART_RATIO;
   const styles = useMemo(
     () => createStyles(primary, primaryDark),
     [primary, primaryDark],
   );
 
   return (
-    <View style={styles.inner}>
+    <View style={[styles.inner, { width: contentWidth, alignSelf: 'center' }]}>
       {showClose && onClose ? (
         <View style={styles.topBar}>
           <Text style={styles.screenTitle}>Acerca de</Text>
@@ -72,17 +76,45 @@ export function AboutPiel360Content({
         </View>
       ) : null}
 
-      <Image
-        source={ABOUT_ART}
-        style={{
-          width: contentWidth,
-          height: artHeight,
-          alignSelf: 'center',
-        }}
-        resizeMode="contain"
-        accessibilityLabel="Piel 360. Lo que no se mide no se mejora. Tecnología, análisis inteligente y cuidado personalizado. Análisis dermatológico, estético y de fototipo."
-        accessibilityIgnoresInvertColors
-      />
+      <View style={styles.hero}>
+        {/* Tint azul: el asset full es blanco y no se ve sobre el fondo claro. */}
+        <BrandLogo
+          variant="full"
+          height={compact ? 72 : 88}
+          tintColor={primary}
+        />
+        <Text style={styles.tagline}>
+          Tecnología · Análisis inteligente · Cuidado personalizado
+        </Text>
+      </View>
+
+      <View style={styles.sloganBlock}>
+        <Text style={styles.sloganDark}>Lo que no se mide</Text>
+        <Text style={[styles.sloganAccent, { color: primary }]}>
+          no se mejora.
+        </Text>
+      </View>
+
+      <Text style={styles.body}>
+        Mide cada procedimiento, sigue a tus pacientes a distancia, reduce la
+        incertidumbre clínica y demuestra resultados, con apoyo asistido por
+        inteligencia artificial.
+      </Text>
+
+      <View style={styles.pillars}>
+        {PILLARS.map((pillar) => (
+          <View key={pillar.label} style={styles.pillarCard}>
+            <View
+              style={[styles.pillarIcon, { backgroundColor: `${primary}14` }]}
+            >
+              <AppIcon icon={pillar.icon} size={22} color={primary} />
+            </View>
+            <Text style={[styles.pillarLabel, { color: primaryDark }]}>
+              {pillar.label}
+            </Text>
+          </View>
+        ))}
+      </View>
 
       <Text style={styles.disclaimer}>
         Piel 360 AI — versión {appVersion()}. Esta app no sustituye una consulta
@@ -138,6 +170,11 @@ export function AboutPiel360Modal({ visible, onClose }: AboutPiel360ModalProps) 
             end={{ x: 0.5, y: 1 }}
             style={StyleSheet.absoluteFill}
           />
+          <View style={modalStyles.wave} pointerEvents="none">
+            <View style={[modalStyles.waveBand, modalStyles.waveFar]} />
+            <View style={[modalStyles.waveBand, modalStyles.waveMid]} />
+            <View style={[modalStyles.waveBand, modalStyles.waveNear]} />
+          </View>
           <ScrollView
             style={modalStyles.scroll}
             contentContainerStyle={modalStyles.scrollContent}
@@ -166,7 +203,7 @@ export function AboutPiel360Modal({ visible, onClose }: AboutPiel360ModalProps) 
 function createStyles(primary: string, primaryDark: string) {
   return StyleSheet.create({
     inner: {
-      gap: 12,
+      gap: 14,
       alignItems: 'stretch',
     },
     topBar: {
@@ -188,12 +225,82 @@ function createStyles(primary: string, primaryDark: string) {
       justifyContent: 'center',
       backgroundColor: `${primary}18`,
     },
+    hero: {
+      alignItems: 'center',
+      gap: 10,
+      paddingTop: 4,
+    },
+    tagline: {
+      fontSize: 11,
+      fontWeight: '700',
+      letterSpacing: 0.4,
+      textAlign: 'center',
+      color: '#1E5A9E',
+      textTransform: 'uppercase',
+      paddingHorizontal: 8,
+    },
+    sloganBlock: {
+      alignItems: 'center',
+      gap: 2,
+      paddingTop: 4,
+    },
+    sloganDark: {
+      fontSize: 26,
+      lineHeight: 30,
+      fontWeight: '800',
+      textAlign: 'center',
+      color: '#0F3D73',
+    },
+    sloganAccent: {
+      fontSize: 26,
+      lineHeight: 30,
+      fontWeight: '800',
+      textAlign: 'center',
+    },
+    body: {
+      fontSize: 14,
+      lineHeight: 21,
+      textAlign: 'center',
+      color: '#1E4A73',
+      paddingHorizontal: 6,
+    },
+    pillars: {
+      flexDirection: 'row',
+      gap: 8,
+      marginTop: 2,
+    },
+    pillarCard: {
+      flex: 1,
+      alignItems: 'center',
+      gap: 8,
+      paddingVertical: 12,
+      paddingHorizontal: 6,
+      borderRadius: 14,
+      backgroundColor: '#FFFFFF',
+      borderWidth: 1,
+      borderColor: 'rgba(30, 90, 158, 0.12)',
+    },
+    pillarIcon: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    pillarLabel: {
+      fontSize: 11,
+      fontWeight: '800',
+      textAlign: 'center',
+      textTransform: 'uppercase',
+      letterSpacing: 0.2,
+    },
     disclaimer: {
       fontSize: 12,
       lineHeight: 18,
       color: '#4A6A8A',
       textAlign: 'center',
       paddingHorizontal: 8,
+      paddingTop: 2,
     },
   });
 }
@@ -214,6 +321,35 @@ const modalStyles = StyleSheet.create({
     minHeight: 320,
     backgroundColor: '#EAF6FC',
   },
+  wave: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 88,
+  },
+  waveBand: {
+    position: 'absolute',
+    left: -20,
+    right: -20,
+    borderTopLeftRadius: 120,
+    borderTopRightRadius: 80,
+  },
+  waveFar: {
+    bottom: 0,
+    height: 88,
+    backgroundColor: 'rgba(14, 72, 140, 0.18)',
+  },
+  waveMid: {
+    bottom: 0,
+    height: 62,
+    backgroundColor: 'rgba(20, 110, 180, 0.22)',
+  },
+  waveNear: {
+    bottom: 0,
+    height: 36,
+    backgroundColor: 'rgba(56, 180, 210, 0.28)',
+  },
   scroll: {
     flexGrow: 0,
     flexShrink: 1,
@@ -230,6 +366,7 @@ const modalStyles = StyleSheet.create({
     borderRadius: 14,
     paddingVertical: 13,
     alignItems: 'center',
+    zIndex: 1,
   },
   doneBtnText: {
     color: '#FFFFFF',
