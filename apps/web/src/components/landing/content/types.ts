@@ -9,6 +9,47 @@ export type PendingLink = LandingLink & { pending?: boolean };
 
 export type LandingCard = { title: string; text: string };
 
+/** Respuesta de una pregunta frecuente: párrafos, viñetas o una tabla. */
+export type FaqBlock =
+  | { p: string }
+  | { list: string[] }
+  | { table: { head: string[]; rows: string[][] } };
+
+export type FaqItem = { q: string; a: FaqBlock[] };
+
+export type LandingStat = { value: string; label: string };
+
+/** Las secciones de negocio de la landing del cliente (problema, recorrido,
+ * antes y después, palancas e impacto). */
+export type BusinessContent = {
+  problem: {
+    kicker: string;
+    title: string;
+    stats: (LandingStat & { text: string })[];
+    solution: string;
+    solutionCta: string;
+  };
+  journey: {
+    kicker: string;
+    title: string;
+    stages: { when: string; title: string; text: string; outcome: string }[];
+  };
+  beforeAfter: {
+    kicker: string;
+    title: string;
+    without: { title: string; items: string[] };
+    with: { title: string; items: string[] };
+  };
+  levers: {
+    kicker: string;
+    title: string;
+    items: (LandingCard & LandingStat)[];
+    sequenceTitle: string;
+    sequence: { day: string; text: string }[];
+  };
+  impact: { kicker: string; title: string; text: string; cta: string; stats: LandingStat[] };
+};
+
 export type LandingContent = {
   meta: { title: string; description: string; siteName: string };
   nav: { links: LandingLink[]; login: string; cta: string };
@@ -41,7 +82,18 @@ export type LandingContent = {
     text: string;
     capabilities: string[];
     disclaimer: string;
+    bodyMap: {
+      title: string;
+      completed: (points: number) => string;
+      male: string;
+      female: string;
+      frontView: string;
+      risk: { low: string; medium: string; high: string };
+      noteTitle: string;
+      note: string;
+    };
   };
+  business: BusinessContent;
   steps: { kicker: string; title: string; items: LandingCard[] };
   benefits: { kicker: string; title: string; items: LandingCard[] };
   useCases: { kicker: string; title: string; items: string[] };
@@ -51,15 +103,19 @@ export type LandingContent = {
     text: string;
     tabs: { aesthetic: string; derm: string };
     perPeriod: (days: number) => string;
-    analyses: (n: number) => string;
     users: (n: number) => string;
     popular: string;
-    ctaBuy: string;
-    ctaDemo: string;
     custom: { title: string; text: string; cta: string };
     empty: string;
-    compareTitle: string;
     taxNote: string;
+    /** Selector y tabla comparativa (una columna por plan). */
+    typeLabel: string;
+    segments: { individual: string; business: string };
+    showing: (count: number, segment: "individual" | "business", type: string) => string;
+    choosePlan: string;
+    groups: { volume: string; features: string };
+    rows: { analyses: string; users: string };
+    featureColumn: string;
   };
   testimonials: {
     kicker: string;
@@ -67,11 +123,16 @@ export type LandingContent = {
     sampleBadge: string;
     items: { quote: string; name: string; role: string; result: string }[];
   };
-  faq: { kicker: string; title: string; items: { q: string; a: string }[] };
+  faq: { kicker: string; title: string; items: FaqItem[] };
   form: {
     kicker: string;
+    /** El título va en dos partes: la segunda en color. */
     title: string;
+    titleAccent: string;
     text: string;
+    responseTime: string;
+    email: string;
+    noSpam: string;
     fields: {
       name: string;
       business: string;

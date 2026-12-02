@@ -32,7 +32,7 @@ export default function AnalisisDetallePage() {
         subtitle={data ? analysisProviderLabel(data) : "Cargando…"}
         aside={
           data ? (
-            <div className="flex flex-col items-start gap-1.5">
+            <div className="flex flex-wrap items-center gap-2">
               {patientName ? <BannerChip icon={UserRound}>{patientName}</BannerChip> : null}
               {dateLabel ? <BannerChip icon={CalendarDays}>{dateLabel}</BannerChip> : null}
             </div>
