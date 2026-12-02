@@ -1,59 +1,19 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import { Component, useEffect, useRef, useState, type ReactNode } from "react";
 import { CircleCheck, PersonStanding } from "lucide-react";
 import { RISK_COLORS } from "@/components/analyses/derma-risk";
 import type { Gender } from "@/lib/body-model";
 import type { LandingContent } from "../content/types";
-import { BodyMap } from "./body-map";
+import { BodyFigure3D } from "./body-figure-3d";
 import { SAMPLE_POINTS, riskCounts, type RiskLevel } from "./body-map-points";
 
 /** El texto del conteo llega armado: una función no cruza de servidor a cliente. */
 type Copy = Omit<LandingContent["derm"]["bodyMap"], "completed"> & { completed: string };
 
-/** three.js y los modelos (1,3 MB) se bajan solo cuando la sección se ve. */
-const BodyMap3DScene = dynamic(() => import("./body-map-3d-scene"), {
-  ssr: false,
-  loading: () => <BodyMap className="size-full p-6" />,
-});
-
-/** Sin WebGL (o si el modelo no carga) queda la silueta de siempre. */
-class WebGlFallback extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  render() {
-    return this.state.failed ? <BodyMap className="size-full p-6" /> : this.props.children;
-  }
-}
-
-function useInView<T extends Element>() {
-  const ref = useRef<T>(null);
-  const [inView, setInView] = useState(false);
-  useEffect(() => {
-    const node = ref.current;
-    if (!node) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
-        setInView(true);
-        observer.disconnect();
-      },
-      { rootMargin: "200px" },
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-  return { ref, inView };
-}
-
 const RISKS: RiskLevel[] = ["low", "medium", "high"];
 
 /** «Body Mapping»: las dos figuras 3D del CRM con lesiones de muestra. */
 export function BodyMap3D({ copy }: { copy: Copy }) {
-  const { ref, inView } = useInView<HTMLDivElement>();
   const counts = riskCounts();
   const figures: { gender: Gender; label: string }[] = [
     { gender: "male", label: copy.male },
@@ -61,7 +21,7 @@ export function BodyMap3D({ copy }: { copy: Copy }) {
   ];
 
   return (
-    <div ref={ref} className="rounded-3xl border border-white/10 bg-[#0b1f3a] p-4 sm:p-5">
+    <div className="rounded-3xl border border-white/10 bg-[#0b1f3a] p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-sm font-semibold text-white">
           <span className="flex size-7 items-center justify-center rounded-lg bg-[#1d6bff]/25 text-[#7dd3fc]">
@@ -83,13 +43,7 @@ export function BodyMap3D({ copy }: { copy: Copy }) {
               role="img"
               aria-label={`${label}: ${SAMPLE_POINTS[gender].length} lesiones de muestra`}
             >
-              {inView ? (
-                <WebGlFallback>
-                  <BodyMap3DScene gender={gender} />
-                </WebGlFallback>
-              ) : (
-                <BodyMap className="size-full p-6" />
-              )}
+              <BodyFigure3D gender={gender} />
             </div>
             <figcaption className="px-3 py-2 text-xs">
               <span className="font-semibold text-(--landing-navy)">{label}</span>

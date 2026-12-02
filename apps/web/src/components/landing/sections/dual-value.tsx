@@ -3,7 +3,7 @@ import type { LandingContent } from "../content/types";
 import { LeadCta, type LeadPreset } from "../lead-cta";
 import { Reveal } from "../reveal";
 import { sectionWrap } from "../landing-ui";
-import { BodyMap } from "../visuals/body-map";
+import { BodyFigure3D } from "../visuals/body-figure-3d";
 import { FaceHeatmap } from "../visuals/face-heatmap";
 
 type Block = LandingContent["dual"]["aesthetic"];
@@ -66,7 +66,12 @@ export function DualValue({ content }: { content: LandingContent["dual"] }) {
           preset={{ interest: "derm", intent: "demo" }}
           accent="#60a5fa"
           delay={120}
-          visual={<BodyMap className="mx-auto aspect-4/3 w-full max-w-md" />}
+          visual={
+            <div className="mx-auto grid aspect-4/3 w-full max-w-md grid-cols-2 gap-2">
+              <BodyFigure3D gender="male" />
+              <BodyFigure3D gender="female" />
+            </div>
+          }
         />
       </div>
     </section>
