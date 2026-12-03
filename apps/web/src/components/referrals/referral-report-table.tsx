@@ -2,8 +2,19 @@ import { UsersRound } from "lucide-react";
 import { formatCOP } from "@/components/payments/subscription-utils";
 import type { ReferralReportRow } from "./referral-report-filters";
 
-const th = "px-4 py-3 text-left text-sm font-semibold text-foreground whitespace-nowrap";
+const th =
+  "px-4 py-3 text-left text-sm font-semibold text-foreground whitespace-nowrap";
 const td = "px-4 py-3 align-top";
+
+function formatUsd(value: number | null) {
+  if (value == null) return "—";
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(value);
+}
 
 export function ReferralReportTable({
   rows,
@@ -14,10 +25,10 @@ export function ReferralReportTable({
   withOrganization: boolean;
   emptyMessage: string;
 }) {
-  const columns = withOrganization ? 8 : 7;
+  const columns = withOrganization ? 9 : 8;
   return (
     <div className="overflow-x-auto rounded-2xl border border-border bg-card">
-      <table className="w-full min-w-[56rem] text-sm">
+      <table className="w-full min-w-[64rem] text-sm">
         <thead className="bg-muted/50">
           <tr>
             {withOrganization ? <th className={th}>Empresa aliada</th> : null}
@@ -27,6 +38,7 @@ export function ReferralReportTable({
             <th className={th}>Especialidad</th>
             <th className={th}>% Comisión</th>
             <th className={th}>Valor Comisión</th>
+            <th className={th}>Valor Comisión USD</th>
             <th className={th}>Fecha</th>
           </tr>
         </thead>
@@ -45,20 +57,35 @@ export function ReferralReportTable({
           ) : (
             rows.map((r) => (
               <tr key={r.id} className="border-t border-border">
-                {withOrganization ? <td className={td}>{r.organization.name}</td> : null}
+                {withOrganization ? (
+                  <td className={td}>{r.organization.name}</td>
+                ) : null}
                 <td className={`${td} font-mono`}>{r.code}</td>
                 <td className={td}>
                   <span className="font-medium">{r.professional.name}</span>
-                  <span className="block text-xs text-muted-foreground">{r.professional.email}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {r.professional.email}
+                  </span>
                 </td>
                 <td className={td}>{r.planName ?? "—"}</td>
-                <td className={`${td} text-muted-foreground`}>{r.specialty ?? "—"}</td>
-                <td className={`${td} tabular-nums`}>
-                  {r.commissionPercent != null ? `${r.commissionPercent}%` : "—"}
+                <td className={`${td} text-muted-foreground`}>
+                  {r.specialty ?? "—"}
                 </td>
-                <td className={`${td} tabular-nums`}>{formatCOP(r.commissionValue)}</td>
+                <td className={`${td} tabular-nums`}>
+                  {r.commissionPercent != null
+                    ? `${r.commissionPercent}%`
+                    : "—"}
+                </td>
+                <td className={`${td} tabular-nums`}>
+                  {formatCOP(r.commissionValue)}
+                </td>
+                <td className={`${td} tabular-nums`}>
+                  {formatUsd(r.commissionValueUsd)}
+                </td>
                 <td className={`${td} text-muted-foreground tabular-nums`}>
-                  {new Date(r.date).toLocaleDateString("es-CO", { timeZone: "America/Bogota" })}
+                  {new Date(r.date).toLocaleDateString("es-CO", {
+                    timeZone: "America/Bogota",
+                  })}
                 </td>
               </tr>
             ))

@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AlliedCommissionBackfill } from './allied-commission-backfill';
 import { BillingDashboardService } from './billing-dashboard.service';
 import { BillingPayoutCronService } from './billing-payout.cron';
 import { BillingController } from './billing.controller';
@@ -13,6 +14,7 @@ import { PrismaModule } from '../prisma/prisma.module';
   controllers: [BillingController],
   providers: [
     BillingService,
+    AlliedCommissionBackfill,
     BillingDashboardService,
     SalesGoalsService,
     BillingPayoutCronService,

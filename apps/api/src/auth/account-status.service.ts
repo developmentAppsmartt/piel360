@@ -1,11 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import {
   EXPIRED_PLAN_DATA_RETENTION_DAYS,
+  LOW_CREDIT_WARNING_MAX,
   isClinicalPanelRole,
   isDoctorVerificationActive,
   type AccountStatus,
   type DepletedPlanInfo,
   type ExpiredPlanInfo,
+  type LowCreditPlanInfo,
   type Role,
 } from '@piel360/shared';
 import { LegalService } from '../legal/legal.service';
@@ -20,16 +22,18 @@ export type DisabledInfo = {
 
 const MAX_EXPIRED_PLANS = 3;
 const MAX_CONSUMED_PLANS = 4;
+const MAX_LOW_CREDIT_PLANS = 4;
 
 type PlanState = Pick<
   AccountStatus,
-  'planRestricted' | 'expiredPlans' | 'depletedPlans'
+  'planRestricted' | 'expiredPlans' | 'depletedPlans' | 'lowCreditPlans'
 >;
 
 const NO_PLAN_STATE: PlanState = {
   planRestricted: false,
   expiredPlans: [],
   depletedPlans: [],
+  lowCreditPlans: [],
 };
 
 @Injectable()
@@ -147,10 +151,15 @@ export class AccountStatusService {
       endsAt: resolveSubscriptionEndsAt(subscription, subscription.plan),
     }));
     if (withEnds.some(({ endsAt }) => endsAt !== null && endsAt > now)) {
+      const [depletedPlans, lowCreditPlans] = await Promise.all([
+        this.resolveConsumedPlans(withEnds, now),
+        this.resolveLowCreditPlans(withEnds, now),
+      ]);
       return {
         planRestricted: false,
         expiredPlans: [],
-        depletedPlans: await this.resolveConsumedPlans(withEnds, now),
+        depletedPlans,
+        lowCreditPlans,
       };
     }
 
@@ -186,7 +195,67 @@ export class AccountStatusService {
       planRestricted: !retainsAccess,
       expiredPlans,
       depletedPlans: [],
+      lowCreditPlans: [],
     };
+  }
+
+  /**
+   * Planes vigentes con 1…LOW_CREDIT_WARNING_MAX análisis restantes (cualquier
+   * tipo). En 0 ya no entran aquí: van a `depletedPlans`.
+   */
+  private async resolveLowCreditPlans(
+    withEnds: {
+      subscription: {
+        id: bigint;
+        plan: { id: bigint; name: string; analysisLimit: number };
+      };
+      endsAt: Date | null;
+    }[],
+    now: Date,
+  ): Promise<LowCreditPlanInfo[]> {
+    const current = withEnds.filter(
+      ({ endsAt, subscription }) =>
+        endsAt !== null &&
+        endsAt > now &&
+        subscription.plan.analysisLimit > 0,
+    );
+    if (current.length === 0) return [];
+
+    const usage = await this.prisma.subscriptionUsage.groupBy({
+      by: ['subscriptionId'],
+      where: {
+        subscriptionId: {
+          in: current.map(({ subscription }) => subscription.id),
+        },
+      },
+      _sum: { quantity: true },
+    });
+    const usedBySubscription = new Map(
+      usage.map((row) => [
+        row.subscriptionId.toString(),
+        row._sum.quantity ?? 0,
+      ]),
+    );
+
+    return current
+      .map(({ subscription }) => {
+        const remaining = Math.max(
+          0,
+          subscription.plan.analysisLimit -
+            (usedBySubscription.get(subscription.id.toString()) ?? 0),
+        );
+        return {
+          subscriptionId: subscription.id.toString(),
+          planName: subscription.plan.name,
+          remaining,
+          analysisLimit: subscription.plan.analysisLimit,
+        };
+      })
+      .filter(
+        (row) => row.remaining >= 1 && row.remaining <= LOW_CREDIT_WARNING_MAX,
+      )
+      .sort((a, b) => a.remaining - b.remaining)
+      .slice(0, MAX_LOW_CREDIT_PLANS);
   }
 
   /**

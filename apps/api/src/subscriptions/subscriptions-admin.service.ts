@@ -79,11 +79,27 @@ export class SubscriptionsAdminService {
     if (!user) throw new BadRequestException('Usuario no encontrado');
     assertUserMatchesPlanType(user, plan);
 
-    const status = dto.status === 'cancelled' ? 'cancelled' : 'active';
-    const endsAt = computeSubscriptionEndsAt(plan);
+    // Cancelado = cancelado. «Activo» sin bolsa suficiente → prebolsa
+    // (pending + awaitingPool): la compra no se bloquea; el cron o Activar
+    // apartan créditos cuando la bolsa alcance el plan.
+    const wantsActive = dto.status !== 'cancelled';
+    let status: 'active' | 'pending' | 'cancelled' = wantsActive
+      ? 'active'
+      : 'cancelled';
+    let awaitingPool = false;
+    let endsAt: Date | null = null;
 
-    if (status === 'active') {
-      await this.planPool.assertPlanPurchasable(plan);
+    if (wantsActive) {
+      const pool = await this.planPool.evaluatePlan(
+        plan,
+        await this.planPool.getBalances(),
+      );
+      if (pool.poolPurchasable) {
+        endsAt = computeSubscriptionEndsAt(plan);
+      } else {
+        status = 'pending';
+        awaitingPool = true;
+      }
     }
 
     const subscription = await this.prisma.subscription.create({
@@ -91,7 +107,8 @@ export class SubscriptionsAdminService {
         userId: user.id,
         planId: plan.id,
         status,
-        endsAt: status === 'active' ? endsAt : null,
+        awaitingPool,
+        endsAt,
       },
     });
 
@@ -202,6 +219,7 @@ export class SubscriptionsAdminService {
       (willBeActive && wasActive && planChanged) ||
       (willBeActive && !existing.endsAt);
 
+    let holdInPrebolsa = false;
     if (needsPoolAllocation) {
       const allocation =
         await this.prisma.subscriptionPoolAllocation.findUnique({
@@ -213,7 +231,12 @@ export class SubscriptionsAdminService {
       const isReactivation =
         activating && allocation != null && allocation.returned > 0;
       if (!isReactivation) {
-        await this.planPool.assertPlanPurchasable(nextPlan);
+        const pool = await this.planPool.evaluatePlan(
+          nextPlan,
+          await this.planPool.getBalances(),
+        );
+        // Sin créditos: no se bloquea la edición; queda en prebolsa.
+        holdInPrebolsa = !pool.poolPurchasable;
       }
     }
 
@@ -222,12 +245,26 @@ export class SubscriptionsAdminService {
         await this.subscriptionPool.returnUnusedCredits(tx, existing.id);
       }
 
-      const reactivate = willBeActive && wasActive && planChanged;
+      const reactivate = willBeActive && wasActive && planChanged && !holdInPrebolsa;
 
-      if (reactivate) {
+      if (reactivate || (holdInPrebolsa && wasActive)) {
         await this.subscriptionPool.returnUnusedCredits(tx, existing.id);
         await tx.subscriptionPoolAllocation.deleteMany({
           where: { subscriptionId: existing.id },
+        });
+      }
+
+      if (holdInPrebolsa && willBeActive) {
+        return tx.subscription.update({
+          where: { id: BigInt(id) },
+          data: {
+            userId: dto.userId ? nextUserId : undefined,
+            planId: dto.planId ? nextPlanId : undefined,
+            status: 'pending',
+            awaitingPool: true,
+            endsAt: null,
+          },
+          include: { plan: { select: { planType: true } } },
         });
       }
 
@@ -246,6 +283,7 @@ export class SubscriptionsAdminService {
           userId: dto.userId ? nextUserId : undefined,
           planId: dto.planId ? nextPlanId : undefined,
           status: dto.status ?? existing.status,
+          awaitingPool: willBeActive ? false : existing.awaitingPool,
           endsAt: willBeActive ? endsAt : existing.endsAt,
         },
         include: { plan: { select: { planType: true } } },

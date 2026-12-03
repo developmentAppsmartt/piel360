@@ -105,7 +105,18 @@ export class BillingService {
     const existing = await this.prisma.subscriptionInvoice.findUnique({
       where: { subscriptionId: input.subscriptionId },
     });
-    if (existing) return existing;
+    if (existing) {
+      // Factura ya creada como «venta común» pero el comprador sí es referido:
+      // completa comisión aliada sin recalcular bruto/fees (snapshot intacto).
+      if (!existing.isReferredSale) {
+        const patched = await this.backfillAlliedCommissionOnInvoice(
+          existing,
+          input.userId,
+        );
+        if (patched) return patched;
+      }
+      return existing;
+    }
 
     const plan = await this.prisma.plan.findUnique({
       where: { id: input.planId },
@@ -132,28 +143,9 @@ export class BillingService {
     );
     const apiTokenCostCop = computeApiTokenCostCop(apiCosts, rates);
 
-    const referral = await this.prisma.referral.findFirst({
-      where: {
-        referredUserId: input.userId,
-        organization: { type: 'empresa_aliada' },
-      },
-      include: {
-        organization: {
-          select: {
-            id: true,
-            referralCommissionPercent: true,
-            type: true,
-          },
-        },
-      },
-      orderBy: { createdAt: 'asc' },
-    });
-
-    const org = referral?.organization ?? null;
-    const alliedPercent =
-      org?.referralCommissionPercent != null
-        ? Number(org.referralCommissionPercent)
-        : null;
+    const { org, alliedPercent } = await this.resolveAlliedReferral(
+      input.userId,
+    );
 
     const economics = computeSaleEconomics({
       planPrice,
@@ -210,6 +202,109 @@ export class BillingService {
         alliedPayoutStatus: economics.isReferredSale ? 'pending' : 'none',
       },
     });
+  }
+
+  /** Referido de empresa aliada del comprador (si existe). */
+  private async resolveAlliedReferral(userId: bigint) {
+    const referral = await this.prisma.referral.findFirst({
+      where: {
+        referredUserId: userId,
+        organization: { type: 'empresa_aliada' },
+      },
+      include: {
+        organization: {
+          select: {
+            id: true,
+            referralCommissionPercent: true,
+            type: true,
+          },
+        },
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+    const org = referral?.organization ?? null;
+    const alliedPercent =
+      org?.referralCommissionPercent != null
+        ? Number(org.referralCommissionPercent)
+        : null;
+    return { org, alliedPercent };
+  }
+
+  /**
+   * Corrige facturas que se grabaron sin comisión porque la aliada aún no
+   * tenía % configurado (o el % se cargó después del pago).
+   */
+  async backfillAlliedCommissionOnInvoice(
+    invoice: {
+      id: bigint;
+      isReferredSale: boolean;
+      commissionBaseAmount: Prisma.Decimal;
+      alliedPayoutStatus: string;
+    },
+    userId: bigint,
+  ) {
+    if (invoice.isReferredSale) return null;
+    const { org, alliedPercent } = await this.resolveAlliedReferral(userId);
+    if (!org || alliedPercent == null || alliedPercent <= 0) return null;
+
+    const base = roundMoney(Number(invoice.commissionBaseAmount));
+    const alliedCommissionAmount = roundMoney((base * alliedPercent) / 100);
+    const platformNetAmount = roundMoney(base - alliedCommissionAmount);
+
+    this.logger.log(
+      `Backfill comisión aliada factura ${invoice.id}: ${alliedPercent}% → ${alliedCommissionAmount}`,
+    );
+
+    return this.prisma.subscriptionInvoice.update({
+      where: { id: invoice.id },
+      data: {
+        organizationId: org.id,
+        isReferredSale: true,
+        alliedCommissionPercent: new Prisma.Decimal(alliedPercent),
+        alliedCommissionAmount: new Prisma.Decimal(alliedCommissionAmount),
+        platformNetAmount: new Prisma.Decimal(platformNetAmount),
+        alliedPayoutStatus:
+          invoice.alliedPayoutStatus === 'none'
+            ? 'pending'
+            : invoice.alliedPayoutStatus,
+      },
+    });
+  }
+
+  /** Rellena % por defecto en aliadas y liquida facturas «venta común» con referido. */
+  async repairMissingAlliedCommissions(): Promise<{
+    orgsUpdated: number;
+    invoicesUpdated: number;
+  }> {
+    const orgs = await this.prisma.organization.updateMany({
+      where: {
+        type: 'empresa_aliada',
+        referralCommissionPercent: null,
+      },
+      data: { referralCommissionPercent: new Prisma.Decimal(10) },
+    });
+
+    const candidates = await this.prisma.subscriptionInvoice.findMany({
+      where: { isReferredSale: false },
+      select: {
+        id: true,
+        userId: true,
+        isReferredSale: true,
+        commissionBaseAmount: true,
+        alliedPayoutStatus: true,
+      },
+    });
+
+    let invoicesUpdated = 0;
+    for (const inv of candidates) {
+      const patched = await this.backfillAlliedCommissionOnInvoice(
+        inv,
+        inv.userId,
+      );
+      if (patched) invoicesUpdated += 1;
+    }
+
+    return { orgsUpdated: orgs.count, invoicesUpdated };
   }
 
   async listInvoices() {

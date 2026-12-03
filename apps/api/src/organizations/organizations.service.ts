@@ -940,65 +940,6 @@ export class OrganizationsService {
     };
   }
 
-  async listReferralsForAdmin() {
-    const rows = await this.prisma.referral.findMany({
-      where: { referredUserId: { not: null } },
-      include: {
-        organization: {
-          select: {
-            id: true,
-            name: true,
-            type: true,
-            referralCode: true,
-            referralSlug: true,
-            referralCommissionPercent: true,
-          },
-        },
-        referredUser: {
-          select: {
-            id: true,
-            email: true,
-            name: true,
-            doctor: {
-              select: {
-                specialty: true,
-                verificationStatus: true,
-              },
-            },
-          },
-        },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
-
-    return rows.map((r) => ({
-      id: r.id.toString(),
-      code: r.code,
-      createdAt: r.createdAt.toISOString(),
-      organization: {
-        id: r.organization.id.toString(),
-        name: r.organization.name,
-        type: r.organization.type,
-        referralCode: r.organization.referralCode,
-        referralSlug: r.organization.referralSlug,
-        referralCommissionPercent:
-          r.organization.referralCommissionPercent != null
-            ? Number(r.organization.referralCommissionPercent)
-            : null,
-      },
-      referredUser: r.referredUser
-        ? {
-            id: r.referredUser.id.toString(),
-            email: r.referredUser.email,
-            name: r.referredUser.name,
-            specialty: r.referredUser.doctor?.specialty ?? null,
-            verificationStatus:
-              r.referredUser.doctor?.verificationStatus ?? null,
-          }
-        : null,
-    }));
-  }
-
   private serializeAdminOrg(org: {
     id: bigint;
     type: string;

@@ -349,19 +349,31 @@ export function createAnalysisDetailStyles(colors: AppBranding['colors']) {
     },
     gaugeWrap: {
       alignItems: 'center',
-      gap: 6,
+      gap: 8,
       paddingVertical: 4,
-    },
-    gaugeLabels: {
       width: '100%',
-      maxWidth: 280,
+    },
+    gaugeLegend: {
       flexDirection: 'row',
-      justifyContent: 'space-between',
+      flexWrap: 'wrap',
+      justifyContent: 'center',
+      gap: 12,
       paddingHorizontal: 8,
     },
-    gaugeLabel: {
-      fontSize: 11,
-      fontWeight: '700',
+    gaugeLegendItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+    },
+    gaugeLegendDot: {
+      width: 10,
+      height: 10,
+      borderRadius: 5,
+    },
+    gaugeLegendText: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: colors.text,
     },
     gaugeRisk: {
       fontSize: 14,

@@ -16,12 +16,15 @@ type BrandLogoProps = {
    * `login` = logo del login, el único que personaliza el profesional/empresa.
    */
   variant?: 'header' | 'full' | 'login';
+  /** Tiñe el PNG (p. ej. logo blanco → azul sobre fondo claro). */
+  tintColor?: string;
   style?: StyleProp<ImageStyle>;
 };
 
 export function BrandLogo({
   height,
   variant = 'full',
+  tintColor,
   style,
 }: BrandLogoProps) {
   const branding = useBranding();
@@ -31,6 +34,7 @@ export function BrandLogo({
   const aspect = isHeader ? HEADER_ASPECT : FULL_ASPECT;
   const boxStyle = [
     { height: resolvedHeight, width: resolvedHeight * aspect },
+    tintColor ? { tintColor } : null,
     style,
   ];
 

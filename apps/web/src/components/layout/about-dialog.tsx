@@ -1,15 +1,14 @@
 "use client";
 
 import Image from "next/image";
-import { Info, Microscope, ScanFace, Smartphone, Sun } from "lucide-react";
+import { Info, Microscope, ScanFace, Sun } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
 const ABOUT_FEATURES = [
-  { icon: ScanFace, label: "Análisis estético" },
-  { icon: Microscope, label: "Análisis dermatológico" },
-  { icon: Sun, label: "Análisis fototipo" },
-  { icon: Smartphone, label: "Desde cualquier dispositivo" },
+  { icon: Microscope, label: "Dermatológico" },
+  { icon: ScanFace, label: "Estético" },
+  { icon: Sun, label: "Fototipo" },
 ] as const;
 
 /** Ítem de sidebar que abre un modal informativo en vez de navegar. */
@@ -43,31 +42,41 @@ export function AboutDialogContent() {
       <DialogTitle>Acerca de</DialogTitle>
     </div>
     <div className="space-y-5 px-5 py-5">
-      <Image
-        src="/logo-piel360.png"
-        alt="Piel360"
-        width={575}
-        height={210}
-        className="h-auto w-44"
-      />
-      <p className="text-sm leading-relaxed text-foreground">
-        <strong>PIEL360</strong> es una plataforma de análisis de la piel
-        que combina inteligencia artificial con tecnología avanzada de
-        imagen, para ofrecerte evaluaciones estéticas y dermatológicas
-        precisas, seguras y personalizadas. Nuestro objetivo es ayudarte a
-        comprender mejor tu piel y cuidar tu salud cutánea de forma
-        simple, confiable y desde cualquier dispositivo móvil.
+      <div className="flex flex-col items-center gap-2">
+        <Image
+          src="/logo-piel360.png"
+          alt="Piel360"
+          width={575}
+          height={210}
+          className="h-auto w-44"
+        />
+        <p className="text-center text-[11px] font-semibold tracking-wide text-sky-800 uppercase">
+          Tecnología · Análisis inteligente · Cuidado personalizado
+        </p>
+      </div>
+      <div className="space-y-1 text-center">
+        <p className="text-2xl font-extrabold tracking-tight text-sky-950">
+          Lo que no se mide
+        </p>
+        <p className="text-2xl font-extrabold tracking-tight text-primary">
+          no se mejora.
+        </p>
+      </div>
+      <p className="text-sm leading-relaxed text-center text-foreground">
+        Mide cada procedimiento, sigue a tus pacientes a distancia, reduce la
+        incertidumbre clínica y demuestra resultados, con apoyo asistido por
+        inteligencia artificial.
       </p>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-3 gap-3">
         {ABOUT_FEATURES.map((feature) => (
           <div
             key={feature.label}
-            className="flex flex-col items-center gap-1.5 text-center"
+            className="flex flex-col items-center gap-1.5 rounded-xl border border-sky-100 bg-white px-2 py-3 text-center"
           >
             <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sky-50 text-sky-600">
               <feature.icon className="size-5" />
             </span>
-            <span className="text-[11px] font-medium text-muted-foreground">
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-sky-900">
               {feature.label}
             </span>
           </div>
@@ -78,10 +87,6 @@ export function AboutDialogContent() {
           Versión 1.0.0
         </span>
       </div>
-      <p className="text-center text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
-        Tecnología <span className="px-1 text-primary">•</span> Ciencia{" "}
-        <span className="px-1 text-primary">•</span> Tu piel
-      </p>
     </div>
   </DialogContent>
   );

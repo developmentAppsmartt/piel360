@@ -35,7 +35,10 @@ export function ReferralReport({
   const [applied, setApplied] = useState<ReferralFilters>(EMPTY_FILTERS);
 
   const rows = useMemo(() => query.data ?? [], [query.data]);
-  const visible = useMemo(() => rows.filter((r) => matchesReferral(r, applied)), [rows, applied]);
+  const visible = useMemo(
+    () => rows.filter((r) => matchesReferral(r, applied)),
+    [rows, applied],
+  );
   const specialties = useMemo(() => specialtyOptions(rows), [rows]);
 
   function exportCsv() {
@@ -75,7 +78,9 @@ export function ReferralReport({
       {query.isLoading ? (
         <p className="text-sm text-muted-foreground">Cargando referidos…</p>
       ) : query.isError ? (
-        <p className="text-sm text-destructive">No se pudieron cargar los referidos.</p>
+        <p className="text-sm text-destructive">
+          No se pudieron cargar los referidos.
+        </p>
       ) : (
         <ReferralReportTable
           rows={visible}

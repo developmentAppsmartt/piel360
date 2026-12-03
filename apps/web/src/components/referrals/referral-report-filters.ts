@@ -12,6 +12,7 @@ export type ReferralReportRow = {
   planName: string | null;
   commissionPercent: number | null;
   commissionValue: number;
+  commissionValueUsd: number | null;
   date: string;
 };
 
@@ -41,9 +42,13 @@ export function hasFilters(filters: ReferralFilters): boolean {
 }
 
 const contains = (value: string | null | undefined, query: string) =>
-  !query.trim() || normalizeText(value ?? "").includes(normalizeText(query.trim()));
+  !query.trim() ||
+  normalizeText(value ?? "").includes(normalizeText(query.trim()));
 
-export function matchesReferral(row: ReferralReportRow, f: ReferralFilters): boolean {
+export function matchesReferral(
+  row: ReferralReportRow,
+  f: ReferralFilters,
+): boolean {
   // Días de Colombia: una compra de las 21:00 de Bogotá no cae al día siguiente.
   const day = colombiaDateKey(new Date(row.date));
   return (
@@ -60,9 +65,9 @@ export function matchesReferral(row: ReferralReportRow, f: ReferralFilters): boo
 
 /** Las especialidades que aparecen en el reporte (no hay un catálogo). */
 export function specialtyOptions(rows: ReferralReportRow[]): string[] {
-  return [...new Set(rows.map((r) => r.specialty).filter((s): s is string => !!s))].sort(
-    (a, b) => a.localeCompare(b, "es"),
-  );
+  return [
+    ...new Set(rows.map((r) => r.specialty).filter((s): s is string => !!s)),
+  ].sort((a, b) => a.localeCompare(b, "es"));
 }
 
 export function referralCsvRows(
@@ -78,6 +83,7 @@ export function referralCsvRows(
     "Especialidad",
     "% Comisión",
     "Valor comisión (COP)",
+    "Valor comisión (USD)",
     "Fecha",
   ];
   return [
@@ -91,6 +97,7 @@ export function referralCsvRows(
       r.specialty ?? "",
       r.commissionPercent,
       Math.round(r.commissionValue),
+      r.commissionValueUsd,
       colombiaDateKey(new Date(r.date)),
     ]),
   ];

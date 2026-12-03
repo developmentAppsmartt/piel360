@@ -7,7 +7,11 @@ import { AddressLocationPicker } from "@/components/maps";
 import { Button } from "@/components/ui/button";
 import { SplitPhoneField } from "@/components/ui/phone-field";
 import { ApiError } from "@/lib/api-error";
-import { PATIENT_BIRTH_TYPE_OPTIONS, PATIENT_DOC_TYPES, PATIENT_GENDER_OPTIONS } from "@/lib/patient-form-options";
+import {
+  PATIENT_BIRTH_TYPE_OPTIONS,
+  PATIENT_DOC_TYPES,
+  PATIENT_GENDER_OPTIONS,
+} from "@/lib/patient-form-options";
 import {
   useClinicalHistoryCatalog,
   usePatientClinicalHistory,
@@ -169,7 +173,8 @@ function PatientFormBody({
                   </option>
                 ))}
                 {/* Un tipo que ya no se ofrece (TI) se conserva hasta que lo cambien. */}
-                {field.value && !PATIENT_DOC_TYPES.some((d) => d.value === field.value) ? (
+                {field.value &&
+                !PATIENT_DOC_TYPES.some((d) => d.value === field.value) ? (
                   <option value={field.value}>{field.value}</option>
                 ) : null}
               </select>

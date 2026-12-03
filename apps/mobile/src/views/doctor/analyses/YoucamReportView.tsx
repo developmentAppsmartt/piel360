@@ -1,15 +1,22 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
-import Svg, { Circle, Line, Polygon, Text as SvgText } from 'react-native-svg';
+import Svg, {
+  Circle,
+  Line,
+  Polygon,
+  Text as SvgText,
+  TSpan,
+} from 'react-native-svg';
 import { AppIcon } from '../../../components/AppIcon';
 import { Icons } from '../../../components/icons';
 import { useBranding } from '../../../context/BrandingContext';
@@ -55,16 +62,30 @@ import { exportYoucamReportPdf } from './exportYoucamReportPdf';
 import { ScoreRangeBar } from './ScoreRangeBar';
 import { createYoucamResultsStyles } from './styles/youcamResults.styles';
 
+/** Las 15 condiciones, mismo orden que el CRM (horario desde arriba). */
 const RADAR_TYPES = [
-  'hd_moisture',
-  'hd_oiliness',
-  'hd_firmness',
-  'hd_age_spot',
   'hd_wrinkle',
+  'hd_age_spot',
   'hd_texture',
   'hd_pore',
+  'hd_firmness',
+  'hd_eye_bag',
+  'hd_droopy_upper_eyelid',
+  'hd_droopy_lower_eyelid',
   'hd_acne',
+  'hd_dark_circle',
+  'hd_redness',
+  'hd_radiance',
+  'hd_moisture',
+  'hd_oiliness',
+  'hd_tear_trough',
 ] as const;
+
+const RADAR_RINGS = [0.2, 0.4, 0.6, 0.8, 1] as const;
+const RADAR_SIZE = 460;
+const RADAR_CENTER = RADAR_SIZE / 2;
+const RADAR_RADIUS = 140;
+const RADAR_LABEL_RADIUS = RADAR_RADIUS + 28;
 
 const BAND_COLOR = {
   regular: '#E11D48',
@@ -140,6 +161,29 @@ type ReportMetricRow = {
   maskUrl: string | null;
 };
 
+function radarPolar(angle: number, r: number) {
+  return {
+    x: RADAR_CENTER + Math.cos(angle) * r,
+    y: RADAR_CENTER + Math.sin(angle) * r,
+  };
+}
+
+function radarAngleOf(index: number) {
+  return -Math.PI / 2 + (index * 2 * Math.PI) / RADAR_TYPES.length;
+}
+
+function radarLabelLines(label: string): string[] {
+  if (label.length <= 16) return [label];
+  const words = label.split(' ');
+  const cut = Math.max(1, words.length - 1);
+  return [words.slice(0, cut).join(' '), words.slice(cut).join(' ')];
+}
+
+function radarTextAnchor(x: number): 'start' | 'middle' | 'end' {
+  if (Math.abs(x - RADAR_CENTER) < RADAR_LABEL_RADIUS * 0.3) return 'middle';
+  return x > RADAR_CENTER ? 'start' : 'end';
+}
+
 function RadarChart({
   scores,
   color,
@@ -147,73 +191,117 @@ function RadarChart({
   scores: Record<string, number>;
   color: string;
 }) {
-  const size = 260;
-  const cx = size / 2;
-  const cy = size / 2;
-  const radius = 90;
-  const axes = RADAR_TYPES.filter((t) => scores[t] != null);
-  if (axes.length < 3) return null;
+  const { width: windowWidth } = useWindowDimensions();
+  if (!RADAR_TYPES.some((t) => scores[t] != null)) return null;
 
-  const points = axes.map((type, i) => {
-    const angle = -Math.PI / 2 + (i * 2 * Math.PI) / axes.length;
-    const value = Math.max(0, Math.min(100, scores[type] ?? 0)) / 100;
+  const chartWidth = Math.min(windowWidth - 16, 400);
+
+  const axes = RADAR_TYPES.map((type, i) => {
+    const angle = radarAngleOf(i);
+    const raw = scores[type];
+    const value = raw == null ? null : Math.max(0, Math.min(100, raw));
     return {
       type,
-      value: scores[type] ?? 0,
-      x: cx + Math.cos(angle) * radius * value,
-      y: cy + Math.sin(angle) * radius * value,
-      lx: cx + Math.cos(angle) * (radius + 18),
-      ly: cy + Math.sin(angle) * (radius + 18),
-      ax: cx + Math.cos(angle) * radius,
-      ay: cy + Math.sin(angle) * radius,
+      angle,
+      value,
+      point: radarPolar(angle, (RADAR_RADIUS * (value ?? 0)) / 100),
+      tip: radarPolar(angle, RADAR_RADIUS),
+      label: radarPolar(angle, RADAR_LABEL_RADIUS),
     };
   });
 
-  const polygon = points.map((p) => `${p.x},${p.y}`).join(' ');
+  const ringPoints = (ring: number) =>
+    RADAR_TYPES.map((_, i) => {
+      const p = radarPolar(radarAngleOf(i), RADAR_RADIUS * ring);
+      return `${p.x},${p.y}`;
+    }).join(' ');
 
   return (
-    <Svg width={size} height={size}>
-      {[0.25, 0.5, 0.75, 1].map((ring) => (
-        <Circle
+    <Svg
+      width={chartWidth}
+      height={chartWidth}
+      viewBox={`0 0 ${RADAR_SIZE} ${RADAR_SIZE}`}
+      accessibilityLabel="Radar de las 15 condiciones de la piel"
+    >
+      {RADAR_RINGS.map((ring) => (
+        <Polygon
           key={ring}
-          cx={cx}
-          cy={cy}
-          r={radius * ring}
-          stroke="#E5E7EB"
-          strokeWidth={1}
+          points={ringPoints(ring)}
           fill="none"
+          stroke="#D1D5DB"
+          strokeWidth={1}
         />
       ))}
-      {points.map((p) => (
+      {axes.map((a) => (
         <Line
-          key={p.type}
-          x1={cx}
-          y1={cy}
-          x2={p.ax}
-          y2={p.ay}
-          stroke="#E5E7EB"
+          key={a.type}
+          x1={RADAR_CENTER}
+          y1={RADAR_CENTER}
+          x2={a.tip.x}
+          y2={a.tip.y}
+          stroke="#D1D5DB"
           strokeWidth={1}
+          strokeDasharray="3 3"
         />
       ))}
       <Polygon
-        points={polygon}
-        fill={`${color}33`}
+        points={axes.map((a) => `${a.point.x},${a.point.y}`).join(' ')}
+        fill={color}
+        fillOpacity={0.2}
         stroke={color}
         strokeWidth={2}
+        strokeLinejoin="round"
       />
-      {points.map((p) => (
-        <SvgText
-          key={`t-${p.type}`}
-          x={p.lx}
-          y={p.ly}
-          fill="#374151"
-          fontSize="9"
-          fontWeight="700"
-          textAnchor="middle"
-        >
-          {Math.round(p.value)}
-        </SvgText>
-      ))}
+      {axes.map((a) =>
+        a.value == null ? null : (
+          <Circle
+            key={`p-${a.type}`}
+            cx={a.point.x}
+            cy={a.point.y}
+            r={3.5}
+            fill={color}
+          />
+        ),
+      )}
+      {axes.map((a) => {
+        const lines = radarLabelLines(YOUCAM_METRIC_LABELS[a.type] ?? a.type);
+        const anchor = radarTextAnchor(a.label.x);
+        const lineHeight = 11;
+        const blockHeight = lines.length * lineHeight + 18;
+        const top =
+          a.label.y > RADAR_CENTER + 10
+            ? a.label.y
+            : a.label.y - blockHeight + 14;
+        return (
+          <SvgText
+            key={`t-${a.type}`}
+            x={a.label.x}
+            y={top}
+            fill="#374151"
+            textAnchor={anchor}
+          >
+            {lines.map((line, i) => (
+              <TSpan
+                key={`${a.type}-${line}`}
+                x={a.label.x}
+                dy={i === 0 ? 0 : lineHeight}
+                fontSize="10"
+                fontWeight="600"
+              >
+                {line}
+              </TSpan>
+            ))}
+            <TSpan
+              x={a.label.x}
+              dy={18}
+              fontSize="16"
+              fontWeight="800"
+            >
+              {a.value == null ? '—' : Math.round(a.value)}
+            </TSpan>
+          </SvgText>
+        );
+      })}
     </Svg>
   );
 }
@@ -249,6 +337,10 @@ export function YoucamReportView({
   const [exporting, setExporting] = useState(false);
 
   const scorer = useYoucamScorer();
+  const { reload: reloadScoreConfig } = scorer;
+  useEffect(() => {
+    reloadScoreConfig();
+  }, [analysis.id, reloadScoreConfig]);
   const metrics = useMemo(
     () =>
       parseYoucamMetrics(analysis.aiRawResponse as YoucamRawResponse | null),
@@ -599,7 +691,9 @@ export function YoucamReportView({
             <RadarChart scores={scores} color={branding.colors.primaryText} />
           </View>
 
-          <Text style={styles.sectionHeading}>Detalle por métrica</Text>
+          <Text style={styles.sectionHeading}>
+            Tu piel en detalle: qué medimos y cómo cuidarla
+          </Text>
 
           <View style={styles.metricList}>
             {reportRows.map((row) => {
@@ -651,7 +745,11 @@ export function YoucamReportView({
                       <ScoreRangeBar
                         compact
                         score={row.score}
-                        ranges={cortes}
+                        ranges={resolveYoucamScoreRanges(
+                          scorer.config,
+                          row.type,
+                          row.region,
+                        )}
                       />
                     </View>
                   </View>

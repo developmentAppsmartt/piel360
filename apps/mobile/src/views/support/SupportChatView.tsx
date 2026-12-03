@@ -1,24 +1,26 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   BackHandler,
-  Keyboard,
+  Image,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   Pressable,
+  ScrollView,
   Text,
   View,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { WebView } from 'react-native-webview';
 import { AppIcon } from '../../components/AppIcon';
 import { Icons } from '../../components/icons';
 import { useAuth } from '../../context/AuthContext';
 import { useBranding } from '../../context/BrandingContext';
+import { SUPPORT_EMAIL } from '../../data/support';
+import { SupportRequestForm } from './SupportRequestForm';
+import { SupportTawkChat } from './SupportTawkChat';
 
-const TAWK_PROPERTY = '6a9cd4b0d0128c34498225b8';
-const TAWK_WIDGET = '1k1q9tkba';
+const BANNER = require('../../../assets/banner-soporte.png');
 
 function roleLabel(role: string | undefined): string {
   if (role === 'doctor') return 'Profesional';
@@ -28,159 +30,43 @@ function roleLabel(role: string | undefined): string {
   return role?.trim() || 'Usuario';
 }
 
-function buildTawkHtml(input: {
-  name: string;
-  email: string;
-  userId: string;
-  role: string;
-}): string {
-  const visitor = {
-    name: input.name,
-    ...(input.email ? { email: input.email } : {}),
-  };
-  const attributes = {
-    name: input.name,
-    ...(input.email ? { email: input.email } : {}),
-    'user-id': input.userId,
-    role: input.role,
-    app: 'piel360-mobile',
-  };
-
-  return `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-  <style>
-    html, body {
-      margin: 0;
-      padding: 0;
-      height: 100%;
-      width: 100%;
-      background: #fff;
-      overflow: hidden;
-    }
-    #tawk-embed {
-      margin: 0;
-      padding: 0;
-      height: 100%;
-      width: 100%;
-      overflow: auto;
-      -webkit-overflow-scrolling: touch;
-    }
-  </style>
-</head>
-<body>
-  <div id="tawk-embed"></div>
-  <script>
-    var Tawk_API = Tawk_API || {};
-    var Tawk_LoadStart = new Date();
-    Tawk_API.embedded = 'tawk-embed';
-    Tawk_API.visitor = ${JSON.stringify(visitor)};
-    Tawk_API.onLoad = function () {
-      var attrs = ${JSON.stringify(attributes)};
-      if (typeof Tawk_API.setAttributes === 'function') {
-        Tawk_API.setAttributes(attrs, function () {});
-      }
-      if (typeof Tawk_API.maximize === 'function') {
-        Tawk_API.maximize();
-      }
-    };
-    (function () {
-      var s1 = document.createElement('script');
-      var s0 = document.getElementsByTagName('script')[0];
-      s1.async = true;
-      s1.src = 'https://embed.tawk.to/${TAWK_PROPERTY}/${TAWK_WIDGET}';
-      s1.charset = 'UTF-8';
-      s1.setAttribute('crossorigin', '*');
-      s0.parentNode.insertBefore(s1, s0);
-    })();
-
-    function scrollFocusedIntoView(target) {
-      if (!target || typeof target.scrollIntoView !== 'function') return;
-      setTimeout(function () {
-        try {
-          target.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' });
-        } catch (e) {
-          target.scrollIntoView(true);
-        }
-      }, 120);
-    }
-
-    document.addEventListener('focusin', function (event) {
-      scrollFocusedIntoView(event.target);
-    }, true);
-
-    if (window.visualViewport) {
-      window.visualViewport.addEventListener('resize', function () {
-        var active = document.activeElement;
-        if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable)) {
-          scrollFocusedIntoView(active);
-        }
-      });
-    }
-  </script>
-</body>
-</html>`;
-}
-
 type SupportChatViewProps = {
   onClose: () => void;
 };
 
+type Mode = 'form' | 'chat';
+
+/** Soporte: formulario de solicitud (como el CRM) + chat Tawk como complemento. */
 export function SupportChatView({ onClose }: SupportChatViewProps) {
   const { user } = useAuth();
   const branding = useBranding();
   const insets = useSafeAreaInsets();
-  const [loading, setLoading] = useState(true);
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const [mode, setMode] = useState<Mode>('form');
 
   const name = user?.name?.trim() || 'Usuario Piel 360';
   const email = user?.email?.trim() || '';
   const userId = user?.id?.trim() || '';
   const role = roleLabel(user?.role);
 
-  const html = useMemo(
-    () => buildTawkHtml({ name, email, userId, role }),
-    [name, email, userId, role],
-  );
-
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (mode === 'chat') {
+        setMode('form');
+        return true;
+      }
       onClose();
       return true;
     });
     return () => sub.remove();
-  }, [onClose]);
+  }, [onClose, mode]);
 
-  useEffect(() => {
-    const showEvent =
-      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
-    const hideEvent =
-      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
-
-    const onShow = Keyboard.addListener(showEvent, (event) => {
-      setKeyboardHeight(event.endCoordinates.height);
-    });
-    const onHide = Keyboard.addListener(hideEvent, () => {
-      setKeyboardHeight(0);
-    });
-
-    return () => {
-      onShow.remove();
-      onHide.remove();
-    };
-  }, []);
-
-  /**
-   * Con soft input en resize, Android a veces ya reduce la ventana.
-   * Si el teclado igual tapa el WebView (caso Tawk), aplicamos padding
-   * con el alto del teclado menos el inset inferior ya consumido.
-   */
-  const webBottomInset =
-    keyboardHeight > 0
-      ? Math.max(0, keyboardHeight - (Platform.OS === 'android' ? 0 : insets.bottom))
-      : 0;
+  function handleHeaderBack() {
+    if (mode === 'chat') {
+      setMode('form');
+      return;
+    }
+    onClose();
+  }
 
   return (
     <View style={{ flex: 1, backgroundColor: branding.colors.primary }}>
@@ -202,10 +88,12 @@ export function SupportChatView({ onClose }: SupportChatViewProps) {
           }}
         >
           <Pressable
-            onPress={onClose}
+            onPress={handleHeaderBack}
             hitSlop={10}
             accessibilityRole="button"
-            accessibilityLabel="Cerrar soporte"
+            accessibilityLabel={
+              mode === 'chat' ? 'Volver al formulario' : 'Cerrar soporte'
+            }
           >
             <AppIcon
               icon={Icons.back}
@@ -225,62 +113,158 @@ export function SupportChatView({ onClose }: SupportChatViewProps) {
           </Text>
         </View>
 
-        <View
-          style={{
-            flex: 1,
-            backgroundColor: '#FFFFFF',
-            paddingBottom: webBottomInset,
-          }}
-        >
-          <WebView
-            source={{ html, baseUrl: 'https://embed.tawk.to' }}
-            style={{ flex: 1 }}
-            originWhitelist={['*']}
-            javaScriptEnabled
-            domStorageEnabled
-            thirdPartyCookiesEnabled
-            sharedCookiesEnabled
-            cacheEnabled
-            startInLoadingState
-            allowsInlineMediaPlayback
-            mediaPlaybackRequiresUserAction={false}
-            setSupportMultipleWindows={false}
-            javaScriptCanOpenWindowsAutomatically={false}
-            keyboardDisplayRequiresUserAction={false}
-            hideKeyboardAccessoryView={false}
-            onLoadEnd={() => setLoading(false)}
-            renderLoading={() => (
-              <View
-                style={{
-                  flex: 1,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <ActivityIndicator color={branding.colors.primary} />
-              </View>
-            )}
-          />
-          {loading ? (
+        {mode === 'form' ? (
+          <ScrollView
+            style={{
+              flex: 1,
+              backgroundColor: branding.colors.screenBackground ?? '#F5F6FA',
+            }}
+            contentContainerStyle={{
+              padding: 16,
+              paddingBottom: Math.max(insets.bottom, 24) + 16,
+              gap: 16,
+            }}
+            keyboardShouldPersistTaps="handled"
+          >
+            <Image
+              source={BANNER}
+              style={{ width: '100%', height: 140, borderRadius: 16 }}
+              resizeMode="cover"
+              accessibilityLabel="¿Necesitas ayuda? Estamos aquí para ayudarte"
+            />
+
+            <SupportRequestForm
+              key={`${email}|${name}`}
+              defaultEmail={email}
+              defaultName={name}
+            />
+
             <View
-              pointerEvents="none"
               style={{
-                position: 'absolute',
-                left: 0,
-                right: 0,
-                top: 0,
-                bottom: 0,
-                alignItems: 'center',
-                justifyContent: 'center',
                 backgroundColor: '#FFFFFF',
+                borderRadius: 16,
+                borderWidth: 1,
+                borderColor: '#EEF0F3',
+                padding: 16,
+                gap: 12,
               }}
             >
-              <ActivityIndicator color={branding.colors.primary} />
+              <Text
+                style={{
+                  fontSize: 16,
+                  fontWeight: '800',
+                  color: branding.colors.text,
+                }}
+              >
+                ¿Necesitas ayuda inmediata?
+              </Text>
+              <Pressable
+                onPress={() => void Linking.openURL(`mailto:${SUPPORT_EMAIL}`)}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
+                accessibilityRole="link"
+              >
+                <AppIcon
+                  icon={Icons.mail}
+                  size={18}
+                  color={branding.colors.primaryText}
+                />
+                <Text
+                  style={{
+                    fontSize: 14,
+                    fontWeight: '700',
+                    color: branding.colors.primaryText,
+                  }}
+                >
+                  {SUPPORT_EMAIL}
+                </Text>
+              </Pressable>
+              <View
+                style={{
+                  backgroundColor: '#EFF6FF',
+                  borderRadius: 12,
+                  padding: 12,
+                  flexDirection: 'row',
+                  gap: 10,
+                  alignItems: 'flex-start',
+                }}
+              >
+                <AppIcon
+                  icon={Icons.clock}
+                  size={28}
+                  color={branding.colors.primaryText}
+                />
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text
+                    style={{
+                      fontSize: 13,
+                      color: branding.colors.secondaryText,
+                    }}
+                  >
+                    Tiempo estimado de respuesta
+                  </Text>
+                  <Text
+                    style={{
+                      fontSize: 16,
+                      fontWeight: '800',
+                      color: branding.colors.text,
+                    }}
+                  >
+                    1–2 horas
+                  </Text>
+                </View>
+              </View>
             </View>
-          ) : null}
-        </View>
+
+            <Pressable
+              onPress={() => setMode('chat')}
+              style={{
+                backgroundColor: '#FFFFFF',
+                borderRadius: 16,
+                borderWidth: 1,
+                borderColor: '#EEF0F3',
+                padding: 16,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 12,
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Abrir chat de soporte"
+            >
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text
+                  style={{
+                    fontSize: 15,
+                    fontWeight: '800',
+                    color: branding.colors.text,
+                  }}
+                >
+                  Nueva conversación
+                </Text>
+                <Text
+                  style={{
+                    fontSize: 13,
+                    color: branding.colors.secondaryText,
+                  }}
+                >
+                  Chat en vivo · normalmente respondemos en unos minutos
+                </Text>
+              </View>
+              <AppIcon
+                icon={Icons.send}
+                size={22}
+                color={branding.colors.primaryText}
+              />
+            </Pressable>
+          </ScrollView>
+        ) : (
+          <SupportTawkChat
+            name={name}
+            email={email}
+            userId={userId}
+            role={role}
+          />
+        )}
       </KeyboardAvoidingView>
     </View>
   );
 }
-

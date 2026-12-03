@@ -73,7 +73,7 @@ export const googleMapsService = {
     url.searchParams.set('input', q);
     url.searchParams.set('key', key);
     url.searchParams.set('language', 'es');
-    url.searchParams.set('components', 'country:co');
+    // Sin `components=country:…`: búsqueda global, igual que el CRM.
 
     const res = await fetch(url.toString(), { signal });
     if (!res.ok) throw new Error('No se pudo buscar la dirección');

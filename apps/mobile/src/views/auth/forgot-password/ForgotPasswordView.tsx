@@ -1,18 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { AppIcon } from '../../../components/AppIcon';
 import { Icons } from '../../../components/icons';
+import { KeyboardAwareScrollView } from '../../../components/KeyboardAwareScrollView';
 import { PhoneSplitInputs } from '../../../components/auth/PhoneSplitInputs';
 import { BrandLogo } from '../../../components/BrandLogo';
 import { useAuth } from '../../../context/AuthContext';
@@ -294,15 +287,20 @@ export function ChangePasswordFlow({
     <AuthBackground>
       <StatusBar style="light" />
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-        <KeyboardAvoidingView
+        {/* Edge-to-edge en Android: el teclado no redimensiona la ventana.
+            KeyboardAwareScrollView deja padding y desplaza el campo enfocado. */}
+        <KeyboardAwareScrollView
           style={{ flex: 1 }}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          contentContainerStyle={[
+            styles.content,
+            // flex:1 + flex-end pegaba el formulario bajo el teclado.
+            { flex: undefined, flexGrow: 1, justifyContent: 'flex-end' },
+          ]}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          showsVerticalScrollIndicator={false}
+          keyboardMargin={32}
         >
-          <ScrollView
-            contentContainerStyle={styles.content}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-          >
             <Pressable onPress={goBack}>
               <Text style={styles.backLink}>← Volver</Text>
             </Pressable>
@@ -559,8 +557,7 @@ export function ChangePasswordFlow({
                 />
               </View>
             ) : null}
-          </ScrollView>
-        </KeyboardAvoidingView>
+        </KeyboardAwareScrollView>
       </SafeAreaView>
 
       <AuthFeedbackModal

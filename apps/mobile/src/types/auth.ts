@@ -57,6 +57,8 @@ export type AccountStatus = {
   expiredPlans: ExpiredPlanInfo[];
   /** Planes vigentes que consumieron todos sus análisis. */
   depletedPlans?: DepletedPlanInfo[];
+  /** Planes vigentes con 1…10 análisis restantes. */
+  lowCreditPlans?: LowCreditPlanInfo[];
   /** `false`: debe aceptar términos y política de datos antes de usar la app. */
   termsAccepted?: boolean;
 };
@@ -72,7 +74,16 @@ export type DepletedPlanInfo = {
   dataDeletionAt?: string | null;
 };
 
+/** Espejo de `LowCreditPlanInfo` en @piel360/shared. */
+export type LowCreditPlanInfo = {
+  subscriptionId: string;
+  planName: string;
+  remaining: number;
+  analysisLimit: number;
+};
+
 export const EXPIRED_PLAN_DATA_RETENTION_DAYS = 60;
+export const LOW_CREDIT_WARNING_MAX = 10;
 
 export type AuthResult = {
   accessToken: string;

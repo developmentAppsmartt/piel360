@@ -50,6 +50,7 @@ import { AnalysisDetailView } from '../analyses/AnalysisDetailView';
 import { AccountDrawer } from '../patients/components/AccountDrawer';
 import { DoctorHeader } from '../patients/components/DoctorHeader';
 import { createDoctorPatientsStyles } from '../patients/styles/patients.styles';
+import { ActivityPatientAvatar } from './components/ActivityPatientAvatar';
 import { PaymentsBillingView } from '../payments/PaymentsBillingView';
 import { PaymentsView } from '../payments/PaymentsView';
 import { DoctorReportsView } from '../reports/DoctorReportsView';
@@ -365,6 +366,16 @@ export function DoctorHomeView({
         .slice(0, 6),
     [appointments],
   );
+
+  /** Misma foto que en Listado Pacientes (ya viene firmada en /patients). */
+  const avatarByPatientId = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const p of patients) {
+      const uri = resolveMediaUrl(p.avatarUrl);
+      if (uri) map.set(p.id, uri);
+    }
+    return map;
+  }, [patients]);
 
   const homeReminders = useMemo(
     () =>
@@ -874,17 +885,22 @@ export function DoctorHomeView({
                     {recentAppointments.map((item) => {
                       const name = appointmentPatientName(item);
                       const activity = doctorAppointmentActivity(item);
+                      const avatarUri =
+                        avatarByPatientId.get(
+                          item.patient?.id ?? item.patientId,
+                        ) ?? null;
                       return (
                         <Pressable
                           key={`appt-${item.id}`}
                           style={styles.activityRow}
                           onPress={() => onOpenAgenda?.()}
                         >
-                          <View style={styles.activityAvatar}>
-                            <Text style={styles.activityAvatarText}>
-                              {initials(name) || 'P'}
-                            </Text>
-                          </View>
+                          <ActivityPatientAvatar
+                            styles={styles}
+                            name={name}
+                            initials={initials(name)}
+                            avatarUri={avatarUri}
+                          />
                           <View style={styles.activityBody}>
                             <Text style={styles.activityName}>{name}</Text>
                             <Text style={styles.activityMeta}>
@@ -949,17 +965,21 @@ export function DoctorHomeView({
                       const name = analysisPatientName(item);
                       const status = analysisStatus(item);
                       const typeLabel = analysisProviderLabel(item);
+                      const avatarUri = item.patient?.id
+                        ? (avatarByPatientId.get(item.patient.id) ?? null)
+                        : null;
                       return (
                         <Pressable
                           key={item.id}
                           style={styles.activityRow}
                           onPress={() => setSelectedAnalysisId(item.id)}
                         >
-                          <View style={styles.activityAvatar}>
-                            <Text style={styles.activityAvatarText}>
-                              {initials(name) || 'P'}
-                            </Text>
-                          </View>
+                          <ActivityPatientAvatar
+                            styles={styles}
+                            name={name}
+                            initials={initials(name)}
+                            avatarUri={avatarUri}
+                          />
                           <View style={styles.activityBody}>
                             <Text style={styles.activityName}>{name}</Text>
                             <Text style={styles.activityMeta}>

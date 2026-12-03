@@ -70,31 +70,49 @@ export function WompiCheckoutButton({
     enabled: !!activeSubscriptionId,
     refetchInterval: (query) => {
       const sub = query.state.data?.find((s) => s.id === activeSubscriptionId);
-      if (sub && sub.status !== "pending") return false;
+      // Activa o prebolsa (pago OK): dejar de pollar.
+      if (sub && (sub.status !== "pending" || sub.awaitingPool)) return false;
       if (query.state.dataUpdateCount >= MAX_ATTEMPTS) return false;
       return POLL_MS;
     },
   });
 
   const matched = polling.data?.find((s) => s.id === activeSubscriptionId);
-  const resolved = !!matched && matched.status !== "pending";
+  // Pago OK con bolsa corta: status sigue `pending` pero `awaitingPool`
+  // (prebolsa). Eso también cierra el polling — no es un cobro fallido.
+  const inPrebolsa = Boolean(matched?.awaitingPool);
+  const resolved =
+    !!matched && (matched.status !== "pending" || inPrebolsa);
   const timedOut = !!activeSubscriptionId && !resolved && attempts >= MAX_ATTEMPTS;
   const waiting = !!activeSubscriptionId && !resolved && !timedOut;
 
   // El callback del widget NO activa la suscripción (solo el webhook firmado
   // lo hace, ver payments.service.ts#handleWompiWebhook) — este efecto solo
   // refresca el resto de la página (plan picker, resumen) una vez el polling
-  // confirma la activación real.
+  // confirma la activación real o el ingreso a prebolsa.
   useEffect(() => {
     if (!resolved) return;
     queryClient.invalidateQueries({ queryKey: ["me", "subscriptions"] });
+    // Remonta el layout del panel para que `planRestricted` y los menús
+    // se recalculen en la misma sesión (sin cerrar sesión ni F5 a mano).
+    router.refresh();
     // Solo cuando el pago salió bien: un rechazo deja la suscripción en
     // "cancelled" (ver activateFromWompi), y sacar al usuario de la pantalla
-    // le escondería que no se cobró.
-    if (successHref && matched?.status === "active") {
+    // le escondería que no se cobró. Prebolsa también cuenta como pago OK.
+    if (
+      successHref &&
+      (matched?.status === "active" || matched?.awaitingPool)
+    ) {
       router.push(successHref);
     }
-  }, [resolved, matched?.status, successHref, queryClient, router]);
+  }, [
+    resolved,
+    matched?.status,
+    matched?.awaitingPool,
+    successHref,
+    queryClient,
+    router,
+  ]);
 
   async function handleClick() {
     if (!sdkReady || !window.WidgetCheckout) return;
@@ -146,6 +164,20 @@ export function WompiCheckoutButton({
       {timedOut && (
         <p className="text-sm text-muted-foreground">
           El pago sigue procesándose — revisa el historial en unos minutos.
+        </p>
+      )}
+
+      {inPrebolsa && (
+        <p className="text-sm text-muted-foreground">
+          Pago recibido. El plan quedará activo cuando la bolsa tenga los
+          créditos de este análisis.
+        </p>
+      )}
+
+      {resolved && matched?.status === "active" && (
+        <p className="text-sm text-muted-foreground">
+          Plan activo. Los menús se actualizan solos; si no los ves, recarga la
+          página.
         </p>
       )}
     </div>

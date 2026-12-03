@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import type { Plan } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -11,8 +11,16 @@ import {
   toPublicPoolSlug,
   toPublicProviderSlug,
 } from '@piel360/shared';
+import { planSaleType, type PlanSaleType } from '../billing/plan-sale-type';
 import { bagCreditsForPlan } from '../subscriptions/bag-credits';
 import { consumableAestheticBalance } from '../youcam/youcam-credit-history';
+
+const SALE_TYPE_LABELS: Record<PlanSaleType, string> = {
+  aesthetic: 'Análisis Estético',
+  derm: 'Análisis Dermatológico',
+  fototipo: 'Análisis de Fototipo',
+  mixed: 'Mixto',
+};
 
 export type PlanPoolStatus = {
   poolProvider: PoolProvider;
@@ -167,9 +175,11 @@ export class PlanPoolAvailabilityService {
       orderBy: { id: 'asc' },
     });
     const balances = await this.getBalances();
+    const slugMap = await this.providerSlugMap();
     const items = await Promise.all(
       rows.map(async (row) => {
-        const pool = await this.evaluatePlan(row.plan, balances);
+        const pool = await this.evaluatePlan(row.plan, balances, slugMap);
+        const saleType = planSaleType(row.plan, slugMap);
         const stage = !row.awaitingPool
           ? 'pendingPayment'
           : pool.poolPurchasable
@@ -189,6 +199,8 @@ export class PlanPoolAvailabilityService {
             name: row.plan.name,
             analysisLimit: row.plan.analysisLimit,
           },
+          saleType,
+          saleTypeLabel: SALE_TYPE_LABELS[saleType],
           poolProvider: toPublicPoolSlug(pool.poolProvider),
           poolLabel: POOL_LABELS[pool.poolProvider],
           poolAvailable: pool.poolAvailable,
@@ -215,23 +227,4 @@ export class PlanPoolAvailabilityService {
     };
   }
 
-  async assertPlanPurchasable(
-    plan: Pick<
-      Plan,
-      | 'analysisProviderIds'
-      | 'analysisProviderId'
-      | 'analysisLimit'
-      | 'analysisLimits'
-      | 'isActive'
-      | 'replacedAt'
-    >,
-  ): Promise<void> {
-    if (!plan.isActive || plan.replacedAt) {
-      throw new BadRequestException('Plan no disponible');
-    }
-    const status = await this.evaluatePlan(plan, await this.getBalances());
-    if (!status.poolPurchasable && status.poolUnavailableReason) {
-      throw new BadRequestException(status.poolUnavailableReason);
-    }
-  }
 }

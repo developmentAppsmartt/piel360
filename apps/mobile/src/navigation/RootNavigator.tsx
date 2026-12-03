@@ -13,6 +13,7 @@ import { MainTabNavigator } from './MainTabNavigator';
 import { PhoneVerificationView } from '../views/auth/phone-verification/PhoneVerificationView';
 import { AccountDisabledView } from '../views/account/AccountDisabledView';
 import { TermsAcceptanceView } from '../views/legal/TermsAcceptanceView';
+import { PatientSurveyGate } from '../views/survey/PatientSurveyGate';
 
 export type AuthStackParamList = {
   Login: undefined;
@@ -102,7 +103,13 @@ export function RootNavigator() {
       }}
     >
       {user ? (
-        needsPhoneVerification ? <PhoneVerificationView /> : <AppNavigator />
+        needsPhoneVerification ? (
+          <PhoneVerificationView />
+        ) : (
+          <PatientSurveyGate>
+            <AppNavigator />
+          </PatientSurveyGate>
+        )
       ) : (
         <AuthNavigator />
       )}

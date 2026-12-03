@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   PanResponder,
   Pressable,
@@ -22,6 +22,10 @@ import {
 } from '../../../../data/fitzpatrickLabels';
 import { PATIENT_FITZ_OPTIONS } from '../../../../data/patientFormOptions';
 import { youcamMetricCopy } from '../../../../data/youcamMetricCopy';
+import {
+  configuredFitzpatrickText,
+  configuredSkinTypeText,
+} from '../../../../data/youcamDescriptiveTexts';
 import { useYoucamScorer } from '../../../../lib/youcam-scoring';
 import { ImagePreloader, cachedImageSource } from '../../../../lib/image-cache';
 import { youcamMetricConvention, youcamViewerBadgeLabel } from '../../../../data/youcamMetricConventions';
@@ -48,7 +52,10 @@ import {
   youcamSkinType,
 } from '../../../../types/analysis';
 import { createYoucamResultsStyles } from '../styles/youcamResults.styles';
-import { FitzpatrickResultsSection } from './FitzpatrickResultsSection';
+import {
+  FitzpatrickResultsSection,
+  resolveFitzpatrickScale,
+} from './FitzpatrickResultsSection';
 import { YoucamCatalogSection } from './YoucamCatalogSection';
 import { YoucamAcneConventionBar } from './YoucamAcneConventionBar';
 import { YoucamMetricConventionBar } from './YoucamMetricConventionBar';
@@ -396,6 +403,12 @@ export function YoucamResultsSection({
   );
 
   const scorer = useYoucamScorer();
+  const { reload: reloadScoreConfig } = scorer;
+  // Al abrir un análisis se pide de nuevo la personalización: si el doctor
+  // cambió textos en el CRM (Frente, Entrecejo…), no debe quedar el cache viejo.
+  useEffect(() => {
+    reloadScoreConfig();
+  }, [analysis.id, reloadScoreConfig]);
   const metrics = useMemo(
     () =>
       parseYoucamMetrics(analysis.aiRawResponse as YoucamRawResponse | null),
@@ -578,6 +591,7 @@ export function YoucamResultsSection({
   const isOverview = selected?.type === 'overview' || selected?.type === 'all';
   const isSkinAge = selected?.type === 'skin_age';
   const isFototipo = selected?.type === PHOTOTYPE_TYPE;
+  const isSkinType = selected?.type === 'hd_skin_type';
   const activeScore = activeRegion?.score ?? selected?.score ?? null;
   const activeRegionKey = activeRegion?.region ?? DEFAULT_REGION;
   const copyType = selected?.type ?? null;
@@ -585,14 +599,30 @@ export function YoucamResultsSection({
     copyType,
     selected?.regions?.length ? activeRegionKey : null,
   );
-  const skinTypeHint =
-    activeRegion?.skinType != null
-      ? ` Resultado en esta zona: ${youcamSkinTypeLabel(activeRegion.skinType)}.`
-      : '';
+  // Misma resolución que la tarjeta de Fototipo (análisis o perfil).
+  const fitzpatrickScale = resolveFitzpatrickScale(analysis);
+  // Zona de Arrugas o Poros: puede tener rangos y textos propios.
+  const subRegion =
+    activeRegion && activeRegion.region !== DEFAULT_REGION
+      ? activeRegion.region
+      : null;
+  const zonePrefix = subRegion ? `${activeRegion?.label}: ` : '';
+  // Biotipo: texto de Rangos › Personalización de biotipos (zona + biotipo).
+  // Si la zona no trae biotipo, no se inventa texto.
+  const skinTypeAdvice = (() => {
+    if (!isSkinType) return null;
+    const zone = activeRegion?.region ?? DEFAULT_REGION;
+    const value = activeRegion ? activeRegion.skinType : skinType;
+    const text = configuredSkinTypeText(scorer.config, zone, value);
+    return text ? `${zonePrefix}${text}` : null;
+  })();
+  // Fototipo: texto de Rangos › Personalización de fototipos (I–VI).
+  const fitzpatrickAdvice = fitzpatrickScale
+    ? configuredFitzpatrickText(scorer.config, fitzpatrickScale)
+    : null;
   const copyText = isFototipo
-    ? skinTypeChip?.detail
-      ? `Fototipo ${skinTypeChip.detail}. Describe cómo reacciona tu piel al sol (escala de Fitzpatrick).`
-      : 'El fototipo describe cómo reacciona tu piel al sol según la escala de Fitzpatrick.'
+    ? fitzpatrickAdvice ??
+      'El fototipo describe cómo reacciona tu piel al sol según la escala de Fitzpatrick. Este paciente aún no tiene un fototipo registrado.'
     : isSkinAge
       ? `Edad de la piel: ${skinAge != null ? `${Math.round(skinAge)} años` : '—'}${
           chronologicalAge != null
@@ -603,26 +633,23 @@ export function YoucamResultsSection({
             ? ` Diferencia ${ageDiff > 0 ? `+${ageDiff}` : ageDiff} años.`
             : ''
         }`
-      : `${baseCopy}${skinTypeHint}`;
-  // Zona de Arrugas o Poros: puede tener rangos y textos propios.
-  const subRegion =
-    activeRegion && activeRegion.region !== DEFAULT_REGION
-      ? activeRegion.region
-      : null;
+      : isSkinType
+        ? (skinTypeAdvice ?? '')
+        : baseCopy;
   const adviceText =
-    !isFototipo &&
-    !isSkinAge &&
-    activeScore != null &&
-    copyType &&
-    copyType !== 'overview' &&
-    copyType !== 'all'
-      ? scorer.advice(
-          copyType,
-          scorer.band(copyType, activeScore, subRegion),
-          subRegion ? activeRegion?.label : null,
-          subRegion,
-        )
-      : null;
+    isSkinType || isFototipo || isSkinAge
+      ? null
+      : activeScore != null &&
+          copyType &&
+          copyType !== 'overview' &&
+          copyType !== 'all'
+        ? scorer.advice(
+            copyType,
+            scorer.band(copyType, activeScore, subRegion),
+            subRegion ? activeRegion?.label : null,
+            subRegion,
+          )
+        : null;
 
   const showBase = analysis.hasOriginalPhoto && !!analysis.imageUrl;
   const maskUrl = isOverview || isFototipo || isSkinAge
@@ -1100,19 +1127,23 @@ export function YoucamResultsSection({
         </View>
       ) : null}
 
-      <View style={styles.copyCard}>
-        <AppIcon
-          icon={Icons.information}
-          size={18}
-          color={branding.colors.icon}
-        />
-        <View style={styles.copyCardBody}>
-          <Text style={styles.copyText}>{copyText}</Text>
-          {adviceText ? (
-            <Text style={styles.copyText}>{adviceText}</Text>
-          ) : null}
+      {copyText || adviceText ? (
+        <View style={styles.copyCard}>
+          <AppIcon
+            icon={Icons.information}
+            size={18}
+            color={branding.colors.icon}
+          />
+          <View style={styles.copyCardBody}>
+            {copyText ? (
+              <Text style={styles.copyText}>{copyText}</Text>
+            ) : null}
+            {adviceText ? (
+              <Text style={styles.copyText}>{adviceText}</Text>
+            ) : null}
+          </View>
         </View>
-      </View>
+      ) : null}
 
       <YoucamCatalogSection
         styles={styles}

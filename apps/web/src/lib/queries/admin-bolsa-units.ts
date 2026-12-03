@@ -123,12 +123,17 @@ export type PlanPoolAlertsResponse = {
 
 export type PrebolsaStage = "pendingPayment" | "awaitingCredits" | "ready";
 
+export type PrebolsaSaleType = "aesthetic" | "derm" | "fototipo" | "mixed";
+
 export type PrebolsaItem = {
   id: string;
   stage: PrebolsaStage;
   createdAt: string;
   user: { id: string; name: string; email: string };
   plan: { id: string; name: string; analysisLimit: number };
+  /** Tipo de análisis del plan (para filtrar estético / derm / fototipo). */
+  saleType?: PrebolsaSaleType;
+  saleTypeLabel?: string;
   poolProvider: "analisisdermapiel360" | "analisispiel360";
   poolLabel: string;
   poolAvailable: number;

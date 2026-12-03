@@ -11,11 +11,11 @@ import { LocationPicker } from '../../../../components/maps/LocationPicker';
 import { useBranding } from '../../../../context/BrandingContext';
 import { resolveLatestFitzpatrickType } from '../../../../data/fitzpatrickLabels';
 import {
-  PATIENT_FITZ_OPTIONS,
   PATIENT_GENDER_OPTIONS,
   PATIENT_MASCOT_OPTIONS,
   PATIENT_SKIN_OPTIONS,
 } from '../../../../data/patientFormOptions';
+import { FitzpatrickTypePicker } from '../../../doctor/create-patient/components/FitzpatrickTypePicker';
 import { DocTypeSelect } from '../../../../components/DocTypeSelect';
 import { ApiError } from '../../../../services/api.client';
 import {
@@ -109,8 +109,8 @@ export function EditProfileForm({
     patient.exerciseSessionDuration ?? '',
   );
   const [skinType, setSkinType] = useState(patient.skinType ?? '');
-  const [fitzpatrickType, setFitzpatrickType] = useState(() =>
-    resolveLatestFitzpatrickType(patient, analyses ?? []),
+  const [fitzpatrickType, setFitzpatrickType] = useState<string>(
+    () => resolveLatestFitzpatrickType(patient, analyses ?? []) ?? '',
   );
   const [importantNotes, setImportantNotes] = useState(
     patient.importantNotes ?? '',
@@ -144,9 +144,6 @@ export function EditProfileForm({
   const primary = branding.colors.primary;
   const onDark = branding.colors.textOnDark;
   const text = branding.colors.text;
-  const fitzHint = PATIENT_FITZ_OPTIONS.find(
-    (f) => f.value === fitzpatrickType,
-  )?.hint;
 
   async function handleSave() {
     setError(null);
@@ -451,25 +448,13 @@ export function EditProfileForm({
 
         <View style={styles.field}>
           <Text style={styles.label}>Fototipo</Text>
-          <View style={styles.fitzRow}>
-            {PATIENT_FITZ_OPTIONS.map((f) => {
-              const active = fitzpatrickType === f.value;
-              return (
-                <Pressable
-                  key={f.value}
-                  onPress={() => setFitzpatrickType(f.value)}
-                  disabled={submitting}
-                  style={[
-                    styles.fitzDot,
-                    { backgroundColor: f.color },
-                    active && styles.fitzDotActive,
-                  ]}
-                  accessibilityLabel={`Fototipo ${f.value}`}
-                />
-              );
-            })}
-          </View>
-          {fitzHint ? <Text style={styles.hint}>{fitzHint}</Text> : null}
+          <FitzpatrickTypePicker
+            value={fitzpatrickType}
+            onChange={setFitzpatrickType}
+            accentColor={branding.colors.buttonHover}
+            mutedColor={branding.colors.muted}
+            disabled={submitting}
+          />
         </View>
 
         <View style={styles.field}>
