@@ -184,6 +184,12 @@ export const landingEs: LandingContent = {
     groups: { volume: "Volumen", features: "Qué incluye" },
     rows: { analyses: "Análisis incluidos", users: "Usuarios" },
     featureColumn: "Características",
+    families: { aesthetic: "Análisis estético", fototipo: "Fototipo" },
+    perAnalysis: (price) => `≈ ${price} por análisis`,
+    analysesLabel: "análisis incluidos",
+    usersLabel: (n) => (n === 1 ? "1 usuario" : `Hasta ${formatCount(n)} usuarios`),
+    moreFeatures: (n) => `+${n} ${n === 1 ? "característica más" : "características más"} en la comparación`,
+    compare: "Comparar todas las características",
   },
   testimonials: {
     kicker: "Casos de éxito",

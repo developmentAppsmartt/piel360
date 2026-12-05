@@ -1,4 +1,4 @@
-import { Info } from "lucide-react";
+import { ChevronDown, Info } from "lucide-react";
 import { plansForTab, type PublicPlan } from "@/lib/public-plans";
 import { cn } from "@/lib/utils";
 import type { LandingContent } from "../content/types";
@@ -10,6 +10,8 @@ import {
   type PricingSegment,
   type PricingType,
 } from "./pricing-selector";
+import { PricingCard, isCustomPrice } from "./pricing-card";
+import { PricingFamilies } from "./pricing-families";
 import { PricingTable } from "./pricing-table";
 
 const TYPES: PricingType[] = ["aesthetic", "derm"];
@@ -17,6 +19,52 @@ const SEGMENTS: PricingSegment[] = ["individual", "business"];
 
 const inSegment = (plan: PublicPlan, segment: PricingSegment) =>
   segment === "individual" ? plan.planType === "individual" : plan.planType !== "individual";
+
+const byPrice = (a: PublicPlan, b: PublicPlan) => a.customerPrice - b.customerPrice;
+
+/** Con tres planes con precio o más se recomienda el del medio, como en las
+ * tablas de precios habituales. El catálogo no guarda cuál es el «más vendido». */
+function featuredIndex(sorted: PublicPlan[]) {
+  return sorted.length >= 3 ? Math.floor(sorted.length / 2) : -1;
+}
+
+function FamilyPlans({
+  plans,
+  content,
+  interest,
+}: {
+  plans: PublicPlan[];
+  content: LandingContent["pricing"];
+  interest: PricingType;
+}) {
+  const sorted = [...plans].sort(byPrice);
+  const featured = featuredIndex(sorted);
+  return (
+    <>
+      <div
+        className={cn(
+          "mx-auto grid gap-6 pt-3 md:grid-cols-2",
+          sorted.length >= 3 ? "max-w-6xl lg:grid-cols-3" : "max-w-4xl",
+        )}
+      >
+        {sorted.map((plan, i) => (
+          <PricingCard key={plan.id} plan={plan} copy={content} featured={i === featured} interest={interest} />
+        ))}
+      </div>
+      {sorted.length > 1 ? (
+        <details className="group mt-8">
+          <summary className="mx-auto flex w-fit cursor-pointer list-none items-center gap-2 rounded-full border border-(--landing-line) bg-white px-5 py-2.5 text-sm font-semibold text-(--landing-navy) [&::-webkit-details-marker]:hidden">
+            {content.compare}
+            <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden />
+          </summary>
+          <div className="mt-5">
+            <PricingTable plans={sorted} copy={content} featured={featured} />
+          </div>
+        </details>
+      ) : null}
+    </>
+  );
+}
 
 function Panel({
   plans,
@@ -29,15 +77,36 @@ function Panel({
   segment: PricingSegment;
   content: LandingContent["pricing"];
 }) {
-  const visible = plansForTab(plans, type).filter((plan) => inSegment(plan, segment));
+  // Los «a la medida» (precio 0) no van en tarjetas: los cubre la franja
+  // «A la medida · Cotizar» de abajo; en una tarjeta quedaban solos en otra fila.
+  const visible = plansForTab(plans, type).filter(
+    (plan) => inSegment(plan, segment) && !isCustomPrice(plan),
+  );
+  // En la pestaña estética conviven el análisis estético y el fototipo: se
+  // separan para que cada vista muestre a lo sumo sus tres niveles.
+  const families = (
+    type === "aesthetic"
+      ? [
+          { key: "aesthetic", label: content.families.aesthetic, plans: visible.filter((p) => p.saleType !== "fototipo") },
+          { key: "fototipo", label: content.families.fototipo, plans: visible.filter((p) => p.saleType === "fototipo") },
+        ]
+      : [{ key: type, label: content.tabs[type], plans: visible }]
+  ).filter((family) => family.plans.length > 0);
+
   return (
     <>
-      <p className="mb-4 flex items-center gap-2 text-sm text-(--landing-muted)">
+      <p className="mb-6 flex items-center justify-center gap-2 text-sm text-(--landing-muted)">
         <Info className="size-4 text-(--landing-turquoise-ink)" aria-hidden />
         {content.showing(visible.length, segment, content.tabs[type].toLowerCase())}
       </p>
-      {visible.length > 0 ? (
-        <PricingTable plans={visible} copy={content} interest={type} />
+      {families.length > 0 ? (
+        <PricingFamilies
+          families={families.map((family) => ({
+            key: family.key,
+            label: family.label,
+            content: <FamilyPlans plans={family.plans} content={content} interest={type} />,
+          }))}
+        />
       ) : (
         <div className="rounded-3xl border border-(--landing-line) bg-white p-8 text-center text-(--landing-muted)">
           {content.empty}
