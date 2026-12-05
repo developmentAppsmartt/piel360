@@ -116,6 +116,13 @@ export type LandingContent = {
     groups: { volume: string; features: string };
     rows: { analyses: string; users: string };
     featureColumn: string;
+    /** Dentro de la pestaña estética: el análisis estético y el fototipo. */
+    families: { aesthetic: string; fototipo: string };
+    perAnalysis: (price: string) => string;
+    analysesLabel: string;
+    usersLabel: (n: number) => string;
+    moreFeatures: (n: number) => string;
+    compare: string;
   };
   testimonials: {
     kicker: string;

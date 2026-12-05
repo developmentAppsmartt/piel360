@@ -3,14 +3,8 @@ import { formatCOP } from "@/components/payments/subscription-utils";
 import { publicPlanFeatures, type PublicPlan } from "@/lib/public-plans";
 import { cn } from "@/lib/utils";
 import type { LandingContent } from "../content/types";
-import { LeadCta } from "../lead-cta";
-import { btnPrimary } from "../landing-ui";
 
 type PricingCopy = LandingContent["pricing"];
-
-/** Con tres planes o más se destaca el del medio, como en las tablas de
- * precios habituales. El catálogo no guarda cuál es el «más vendido». */
-const featuredIndex = (count: number) => (count >= 3 ? Math.floor(count / 2) : -1);
 
 const formatCount = (n: number) => n.toLocaleString("es-CO");
 
@@ -28,18 +22,18 @@ function GroupRow({ label, span }: { label: string; span: number }) {
   );
 }
 
-/** Una tabla, una columna por plan: precio y «Elegir plan» arriba, volumen y
- * lo que incluye debajo. Reemplaza las tarjetas más la comparación aparte. */
+/** Comparación completa, una columna por plan: volumen y todo lo que incluye.
+ * Va plegada bajo las tarjetas, que son las que llevan «Elegir plan». */
 export function PricingTable({
   plans,
   copy,
-  interest,
+  featured,
 }: {
   plans: PublicPlan[];
   copy: PricingCopy;
-  interest: "aesthetic" | "derm";
+  /** Índice del plan recomendado (el mismo que resaltan las tarjetas). */
+  featured: number;
 }) {
-  const featured = featuredIndex(plans.length);
   const labels = [...new Set(plans.flatMap((plan) => publicPlanFeatures(plan).map((f) => f.label)))];
   const span = plans.length + 1;
   const cell = (i: number) => cn("px-4 py-3 text-center", i === featured && "bg-[#ecfdf9]");
@@ -59,23 +53,10 @@ export function PricingTable({
                     {copy.popular}
                   </span>
                 ) : null}
-                <p className="text-base font-extrabold text-(--landing-navy)">{plan.name}</p>
-                <p className="mt-1 text-2xl font-extrabold tracking-tight text-(--landing-turquoise-ink)">
+                <p className="text-sm font-extrabold text-(--landing-navy)">{plan.name}</p>
+                <p className="mt-1 text-base font-extrabold text-(--landing-turquoise-ink)">
                   {formatCOP(plan.customerPrice)}
                 </p>
-                <p className="text-xs font-normal text-(--landing-muted)">{copy.perPeriod(plan.durationDays)}</p>
-                {plan.description ? (
-                  <p className="mt-2 text-xs font-normal text-(--landing-muted)">{plan.description}</p>
-                ) : null}
-                <LeadCta
-                  preset={{ interest, intent: "demo", planId: plan.id }}
-                  className={cn(
-                    "mt-3 inline-flex min-h-10 w-full items-center justify-center rounded-full px-4 text-sm font-semibold",
-                    i === featured ? btnPrimary : "border border-(--landing-line) text-(--landing-navy) hover:border-(--landing-medical)",
-                  )}
-                >
-                  {copy.choosePlan}
-                </LeadCta>
               </th>
             ))}
           </tr>
