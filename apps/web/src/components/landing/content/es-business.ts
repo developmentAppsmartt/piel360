@@ -3,7 +3,7 @@ import type { BusinessContent } from "./types";
 /** Secciones de negocio, con los textos y cifras de la landing del cliente. */
 export const businessEs: BusinessContent = {
   problem: {
-    kicker: "El problema del sector",
+    kicker: "El reto del sector",
     title: "Captas pacientes. Pero el negocio se pierde después de la primera cita.",
     stats: [
       { value: "6 de 10", label: "no regresan", text: "Sin contacto posterior, no hay segunda sesión." },
