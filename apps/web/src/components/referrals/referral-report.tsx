@@ -11,7 +11,7 @@ import {
   hasFilters,
   matchesReferral,
   referralCsvRows,
-  specialtyOptions,
+  referralFilterOptions,
   type ReferralFilters,
   type ReferralReportRow,
 } from "./referral-report-filters";
@@ -39,7 +39,7 @@ export function ReferralReport({
     () => rows.filter((r) => matchesReferral(r, applied)),
     [rows, applied],
   );
-  const specialties = useMemo(() => specialtyOptions(rows), [rows]);
+  const options = useMemo(() => referralFilterOptions(rows), [rows]);
 
   function exportCsv() {
     downloadCsv(
@@ -70,7 +70,7 @@ export function ReferralReport({
             setDraft(EMPTY_FILTERS);
             setApplied(EMPTY_FILTERS);
           }}
-          specialties={specialties}
+          options={options}
           withOrganization={withOrganization}
         />
       </section>

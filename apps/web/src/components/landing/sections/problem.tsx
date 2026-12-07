@@ -5,7 +5,7 @@ import { SectionHeading, sectionWrap } from "../landing-ui";
 
 const ICONS = [UserMinus, Table2, Hourglass, ShoppingBag];
 
-/** «El problema del sector»: cuatro cifras y la franja con la solución. */
+/** «El reto del sector»: cuatro cifras y la franja con la solución. */
 export function Problem({ content }: { content: BusinessContent["problem"] }) {
   return (
     <section id="problema" className="scroll-mt-20 bg-[#05101f] py-16 text-white sm:py-24">

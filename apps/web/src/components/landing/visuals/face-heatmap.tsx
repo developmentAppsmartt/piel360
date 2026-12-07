@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { cn } from "@/lib/utils";
+import { AnalysisWatermark } from "./analysis-watermark";
 
 /** Zonas del mapa de calor sobre el rostro del banner (coordenadas en % de la
  * imagen recortada `rostro-malla.webp`, perfil mirando a la izquierda). */
@@ -35,6 +36,7 @@ export function FaceHeatmap({ className, labelled = false }: { className?: strin
         ))}
       </svg>
       <div className="landing-scan top-0" aria-hidden />
+      <AnalysisWatermark className="absolute bottom-4 left-4 w-[45%] max-w-52" />
     </div>
   );
 }

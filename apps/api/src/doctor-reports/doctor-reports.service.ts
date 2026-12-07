@@ -216,7 +216,7 @@ export class DoctorReportsService {
       youcam: 'Análisis Estético Piel 360',
       skiniver: 'Análisis Dermatológico Piel 360',
       fitzpatrick: 'Fototipo',
-      unknown: 'Sin proveedor',
+      unknown: 'No aplica',
     };
 
     const providerTotal = providerRows.reduce((s, r) => s + r.analyses, 0);

@@ -9,7 +9,11 @@ import {
   Stethoscope,
   Users,
 } from "lucide-react";
-import type { ReferralFilters } from "./referral-report-filters";
+import { SearchableSelect } from "@/components/ui/searchable-select";
+import type {
+  ReferralFilterOptions,
+  ReferralFilters,
+} from "./referral-report-filters";
 
 const fieldClass =
   "h-10 w-full rounded-xl border border-input bg-background pr-3 pl-9 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20";
@@ -26,16 +30,16 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <label className="flex min-w-0 flex-col gap-1.5 text-sm">
+    <div className="flex min-w-0 flex-col gap-1.5 text-sm">
       <span className="font-medium text-foreground">{label}</span>
-      <span className="relative">
+      <div className="relative">
         <Icon
-          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+          className="pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-muted-foreground"
           aria-hidden
         />
         {children}
-      </span>
-    </label>
+      </div>
+    </div>
   );
 }
 
@@ -45,20 +49,36 @@ export function ReferralReportFilterBar({
   onDraftChange,
   onApply,
   onClear,
-  specialties,
+  options,
   withOrganization,
 }: {
   draft: ReferralFilters;
   onDraftChange: (next: ReferralFilters) => void;
   onApply: () => void;
   onClear: () => void;
-  specialties: string[];
+  options: ReferralFilterOptions;
   withOrganization: boolean;
 }) {
   const set =
     (key: keyof ReferralFilters) =>
-    (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+    (e: React.ChangeEvent<HTMLInputElement>) =>
       onDraftChange({ ...draft, [key]: e.target.value });
+  const select = (
+    key: keyof ReferralFilterOptions,
+    allLabel: string,
+    placeholder: string,
+    ariaLabel: string,
+  ) => (
+    <SearchableSelect
+      className={fieldClass}
+      value={draft[key]}
+      onChange={(value) => onDraftChange({ ...draft, [key]: value })}
+      options={options[key]}
+      allLabel={allLabel}
+      placeholder={placeholder}
+      ariaLabel={ariaLabel}
+    />
+  );
 
   return (
     <form
@@ -77,29 +97,24 @@ export function ReferralReportFilterBar({
       >
         {withOrganization ? (
           <Field label="Buscar por nombre de empresa aliada" icon={Building2}>
-            <input
-              className={fieldClass}
-              placeholder="Nombre de empresa…"
-              value={draft.organization}
-              onChange={set("organization")}
-            />
+            {select(
+              "organization",
+              "Todas las empresas",
+              "Buscar empresa…",
+              "Empresa aliada",
+            )}
           </Field>
         ) : null}
         <Field label="Buscar por profesional" icon={Users}>
-          <input
-            className={fieldClass}
-            placeholder="Nombre del profesional…"
-            value={draft.professional}
-            onChange={set("professional")}
-          />
+          {select(
+            "professional",
+            "Todos los profesionales",
+            "Buscar profesional…",
+            "Profesional",
+          )}
         </Field>
         <Field label="Buscar por nombre de plan" icon={Layers}>
-          <input
-            className={fieldClass}
-            placeholder="Nombre del plan…"
-            value={draft.plan}
-            onChange={set("plan")}
-          />
+          {select("plan", "Todos los planes", "Buscar plan…", "Plan")}
         </Field>
       </div>
 
@@ -139,18 +154,12 @@ export function ReferralReportFilterBar({
         </div>
         <div className="min-w-56 flex-1">
           <Field label="Especialidad" icon={Stethoscope}>
-            <select
-              className={fieldClass}
-              value={draft.specialty}
-              onChange={set("specialty")}
-            >
-              <option value="">Todas las especialidades</option>
-              {specialties.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
+            {select(
+              "specialty",
+              "Todas las especialidades",
+              "Buscar especialidad…",
+              "Especialidad",
+            )}
           </Field>
         </div>
         <div className="ml-auto flex gap-2">

@@ -4,6 +4,7 @@ import { CircleCheck, PersonStanding } from "lucide-react";
 import { RISK_COLORS } from "@/components/analyses/derma-risk";
 import type { Gender } from "@/lib/body-model";
 import type { LandingContent } from "../content/types";
+import { AnalysisWatermark } from "./analysis-watermark";
 import { BodyFigure3D } from "./body-figure-3d";
 import { SAMPLE_POINTS, riskCounts, type RiskLevel } from "./body-map-points";
 
@@ -39,11 +40,12 @@ export function BodyMap3D({ copy }: { copy: Copy }) {
         {figures.map(({ gender, label }) => (
           <figure key={gender} className="overflow-hidden rounded-2xl bg-white">
             <div
-              className="aspect-[3/4] bg-gradient-to-b from-slate-50 to-slate-200"
+              className="relative aspect-[3/4] bg-gradient-to-b from-slate-50 to-slate-200"
               role="img"
               aria-label={`${label}: ${SAMPLE_POINTS[gender].length} lesiones de muestra`}
             >
               <BodyFigure3D gender={gender} />
+              <AnalysisWatermark tone="light" className="absolute bottom-3 left-3 w-[60%]" />
             </div>
             <figcaption className="px-3 py-2 text-xs">
               <span className="font-semibold text-(--landing-navy)">{label}</span>

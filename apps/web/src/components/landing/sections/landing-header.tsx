@@ -36,7 +36,7 @@ export function LandingHeader({ content }: { content: LandingContent["nav"] }) {
             width={575}
             height={210}
             priority
-            className="h-9 w-auto"
+            className="h-11 w-auto sm:h-12"
           />
         </Link>
 

@@ -4,6 +4,7 @@ import { LeadCta, type LeadPreset } from "../lead-cta";
 import { Reveal } from "../reveal";
 import { sectionWrap } from "../landing-ui";
 import { BodyFigure3D } from "../visuals/body-figure-3d";
+import { AnalysisWatermark } from "../visuals/analysis-watermark";
 import { FaceHeatmap } from "../visuals/face-heatmap";
 
 type Block = LandingContent["dual"]["aesthetic"];
@@ -67,9 +68,12 @@ export function DualValue({ content }: { content: LandingContent["dual"] }) {
           accent="#60a5fa"
           delay={120}
           visual={
-            <div className="mx-auto grid aspect-4/3 w-full max-w-md grid-cols-2 gap-2">
-              <BodyFigure3D gender="male" />
-              <BodyFigure3D gender="female" />
+            <div className="mx-auto w-full max-w-md">
+              <div className="grid aspect-4/3 grid-cols-2 gap-2">
+                <BodyFigure3D gender="male" />
+                <BodyFigure3D gender="female" />
+              </div>
+              <AnalysisWatermark className="mx-auto mt-2 w-1/2 max-w-52" />
             </div>
           }
         />

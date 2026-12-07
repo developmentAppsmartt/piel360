@@ -61,7 +61,7 @@ const LIFESTYLE_PANELS: Record<
     pick: (d) => d.clinicalAi,
     mode: "volume",
     description:
-      "Volumen de análisis por proveedor clínico (Dermatológico, Estético, Fototipo).",
+      "Volumen de análisis por tipo (Dermatológico, Estético, Fototipo).",
   },
 };
 

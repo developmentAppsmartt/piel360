@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { Activity, ScanFace, Stethoscope, Users } from "lucide-react";
+import { AnalysisWatermark } from "./analysis-watermark";
 
 /**
  * Composición del hero: el rostro con la malla del banner dentro de un
@@ -25,6 +26,7 @@ export function HeroVisual() {
           className="object-cover object-[60%_30%]"
         />
         <div className="landing-scan top-0" />
+        <AnalysisWatermark className="absolute top-[44%] left-[6%] w-[46%]" />
       </div>
 
       {/* App móvil */}
