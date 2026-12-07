@@ -344,7 +344,7 @@ export function DoctorReportsView({
                   ? 'Relación entre mascotas en el hogar y el puntaje promedio de piel.'
                   : tab === 'actividad'
                     ? 'Puntaje promedio de piel según hábito de actividad física.'
-                    : 'Volumen de análisis por proveedor clínico (Dermatológico, Estético, Fototipo).'
+                    : 'Volumen de análisis por tipo (Dermatológico, Estético, Fototipo).'
             }
           />
         ) : null}
