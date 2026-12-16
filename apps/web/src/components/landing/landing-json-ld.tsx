@@ -37,7 +37,7 @@ export function LandingJsonLd({ content, siteUrl }: { content: LandingContent; s
       },
       {
         "@type": "FAQPage",
-        mainEntity: content.faq.items.map((item) => ({
+        mainEntity: content.faq.groups.flatMap((group) => group.items).map((item) => ({
           "@type": "Question",
           name: item.q,
           acceptedAnswer: { "@type": "Answer", text: faqAnswerText(item.a) },

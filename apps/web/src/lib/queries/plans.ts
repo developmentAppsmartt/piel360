@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Plan } from "@piel360/shared";
+import { revalidateLandingAction } from "@/lib/actions/landing";
 import { apiClientFetch } from "@/lib/api-client";
 
 export function usePlans() {
@@ -88,6 +89,7 @@ export function useCreatePlan() {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "plans"] });
+      void revalidateLandingAction();
     },
   });
 }
@@ -102,6 +104,7 @@ export function useUpdatePlan(id: string) {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "plans"] });
+      void revalidateLandingAction();
     },
   });
 }
@@ -113,6 +116,7 @@ export function useDeletePlan() {
       apiClientFetch<void>(`/admin/plans/${id}`, { method: "DELETE" }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "plans"] });
+      void revalidateLandingAction();
     },
   });
 }

@@ -1,6 +1,6 @@
 import { Check, Minus } from "lucide-react";
 import { formatCOP } from "@/components/payments/subscription-utils";
-import { publicPlanFeatures, type PublicPlan } from "@/lib/public-plans";
+import { planCostPerAnalysis, publicPlanFeatures, type PublicPlan } from "@/lib/public-plans";
 import { cn } from "@/lib/utils";
 import type { LandingContent } from "../content/types";
 
@@ -57,6 +57,9 @@ export function PricingTable({
                 <p className="mt-1 text-base font-extrabold text-(--landing-turquoise-ink)">
                   {formatCOP(plan.customerPrice)}
                 </p>
+                {plan.ivaEnabled ? (
+                  <p className="text-[11px] font-normal text-(--landing-muted)">{copy.ivaIncluded}</p>
+                ) : null}
               </th>
             ))}
           </tr>
@@ -72,6 +75,19 @@ export function PricingTable({
                 {formatCount(plan.analysisLimit)}
               </td>
             ))}
+          </tr>
+          <tr className="border-t border-(--landing-line)">
+            <th scope="row" className="sticky left-0 bg-white px-5 py-3 text-left font-medium text-(--landing-ink)">
+              {copy.rows.perAnalysis}
+            </th>
+            {plans.map((plan, i) => {
+              const cost = planCostPerAnalysis(plan);
+              return (
+                <td key={plan.id} className={cn(cell(i), "font-semibold text-(--landing-turquoise-ink)")}>
+                  {cost === null ? "—" : formatCOP(cost)}
+                </td>
+              );
+            })}
           </tr>
           <tr className="border-t border-(--landing-line)">
             <th scope="row" className="sticky left-0 bg-white px-5 py-3 text-left font-medium text-(--landing-ink)">

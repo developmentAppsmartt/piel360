@@ -4,6 +4,14 @@ import type { LandingContent } from "./types";
 
 const formatCount = (n: number) => n.toLocaleString("es-CO");
 
+/** El plan mixto cubre varios tipos: queda en «por análisis» a secas. */
+const PER_ANALYSIS_KIND = {
+  aesthetic: " estético",
+  derm: " dermatológico",
+  fototipo: " de fototipo",
+  mixed: "",
+} as const;
+
 export const landingEs: LandingContent = {
   meta: {
     title: "PIEL 360 · Análisis Estético y Dermatológico con Inteligencia Artificial",
@@ -14,7 +22,7 @@ export const landingEs: LandingContent = {
   nav: {
     links: [
       { label: "Servicios", href: "#servicios" },
-      { label: "Problema", href: "#problema" },
+      { label: "El Reto", href: "#problema" },
       { label: "Cómo funciona", href: "#como-funciona" },
       { label: "Beneficios", href: "#beneficios" },
       { label: "Planes", href: "#planes" },
@@ -182,10 +190,11 @@ export const landingEs: LandingContent = {
     },
     choosePlan: "Elegir plan",
     groups: { volume: "Volumen", features: "Qué incluye" },
-    rows: { analyses: "Análisis incluidos", users: "Usuarios" },
+    rows: { analyses: "Análisis incluidos", users: "Usuarios", perAnalysis: "Costo por análisis" },
     featureColumn: "Características",
     families: { aesthetic: "Análisis estético", fototipo: "Fototipo" },
-    perAnalysis: (price) => `≈ ${price} por análisis`,
+    perAnalysis: (price, saleType) => `≈ ${price} por análisis${PER_ANALYSIS_KIND[saleType]}`,
+    ivaIncluded: "IVA incluido",
     analysesLabel: "análisis incluidos",
     usersLabel: (n) => (n === 1 ? "1 usuario" : `Hasta ${formatCount(n)} usuarios`),
     moreFeatures: (n) => `+${n} ${n === 1 ? "característica más" : "características más"} en la comparación`,

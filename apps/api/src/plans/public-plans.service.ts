@@ -43,6 +43,8 @@ export class PublicPlansService {
         plan.ivaEnabled,
         ivaPercent,
       ),
+      /** `customerPrice` ya lo suma: la landing solo avisa «IVA incluido». */
+      ivaEnabled: plan.ivaEnabled,
       durationDays: plan.durationDays,
       analysisLimit: plan.analysisLimit,
       maxUsers: plan.maxUsers,
