@@ -1,6 +1,8 @@
 /** Todo el texto de la landing pasa por aquí: para el inglés basta con un
  * `en.ts` del mismo tipo, sin tocar las secciones. */
 
+import type { PublicPlan } from "@/lib/public-plans";
+
 export type LandingLink = { label: string; href: string };
 
 /** Un dato que el cliente todavía no ha entregado se marca `pending`: la
@@ -114,11 +116,13 @@ export type LandingContent = {
     showing: (count: number, segment: "individual" | "business", type: string) => string;
     choosePlan: string;
     groups: { volume: string; features: string };
-    rows: { analyses: string; users: string };
+    rows: { analyses: string; users: string; perAnalysis: string };
     featureColumn: string;
     /** Dentro de la pestaña estética: el análisis estético y el fototipo. */
     families: { aesthetic: string; fototipo: string };
-    perAnalysis: (price: string) => string;
+    /** «por análisis estético»: el tipo sale de `PublicPlan.saleType`. */
+    perAnalysis: (price: string, saleType: PublicPlan["saleType"]) => string;
+    ivaIncluded: string;
     analysesLabel: string;
     usersLabel: (n: number) => string;
     moreFeatures: (n: number) => string;
@@ -130,7 +134,8 @@ export type LandingContent = {
     sampleBadge: string;
     items: { quote: string; name: string; role: string; result: string }[];
   };
-  faq: { kicker: string; title: string; items: FaqItem[] };
+  /** Un bloque por tipo de análisis, cada uno con su título. */
+  faq: { kicker: string; title: string; groups: { title: string; items: FaqItem[] }[] };
   form: {
     kicker: string;
     /** El título va en dos partes: la segunda en color. */

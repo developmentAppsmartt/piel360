@@ -1,6 +1,6 @@
 import { Check, Sparkles, Users } from "lucide-react";
 import { formatCOP } from "@/components/payments/subscription-utils";
-import { publicPlanFeatures, type PublicPlan } from "@/lib/public-plans";
+import { planCostPerAnalysis, publicPlanFeatures, type PublicPlan } from "@/lib/public-plans";
 import { cn } from "@/lib/utils";
 import type { LandingContent } from "../content/types";
 import { LeadCta } from "../lead-cta";
@@ -29,8 +29,7 @@ export function PricingCard({
 }) {
   const included = publicPlanFeatures(plan).filter((f) => f.included);
   const shown = included.slice(0, MAX_FEATURES);
-  const perAnalysis =
-    plan.analysisLimit > 0 ? formatCOP(Math.round(plan.customerPrice / plan.analysisLimit)) : null;
+  const perAnalysis = planCostPerAnalysis(plan);
 
   return (
     <article
@@ -61,9 +60,12 @@ export function PricingCard({
             {copy.perPeriod(plan.durationDays)}
           </span>
         </p>
-        {perAnalysis ? (
+        {plan.ivaEnabled ? (
+          <p className={cn("text-xs", featured ? "text-slate-300" : "text-(--landing-muted)")}>{copy.ivaIncluded}</p>
+        ) : null}
+        {perAnalysis !== null ? (
           <p className={cn("mt-1 text-sm font-semibold", featured ? "text-[#5eead4]" : "text-(--landing-turquoise-ink)")}>
-            {copy.perAnalysis(perAnalysis)}
+            {copy.perAnalysis(formatCOP(perAnalysis), plan.saleType)}
           </p>
         ) : null}
       </div>

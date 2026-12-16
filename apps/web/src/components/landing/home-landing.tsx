@@ -66,7 +66,7 @@ export function HomeLanding() {
           <p className="mt-6 text-2xl font-bold text-[#0f3d73] sm:text-3xl">Bienvenido</p>
           <h1 className="mt-2 text-4xl leading-[1.05] font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
             <span className="block text-[#0f3d73]">Lo que no se mide</span>
-            <span className="block bg-gradient-to-r from-[#0fb5ba] to-[#1d8fe0] bg-clip-text text-transparent">
+            <span className="block bg-gradient-to-r from-[#0fb5ba] to-[#1d8fe0] bg-clip-text pb-[0.12em] text-transparent">
               no se mejora.
             </span>
           </h1>

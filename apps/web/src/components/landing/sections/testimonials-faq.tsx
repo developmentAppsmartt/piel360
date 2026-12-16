@@ -86,20 +86,25 @@ export function Faq({ content }: { content: LandingContent["faq"] }) {
     <section id="preguntas" className="scroll-mt-20 bg-(--landing-mist) py-16 sm:py-24">
       <div className={`${sectionWrap} max-w-3xl`}>
         <SectionHeading kicker={content.kicker} title={content.title} />
-        <div className="mt-10 space-y-3">
-          {content.items.map((item) => (
-            <details
-              key={item.q}
-              className="group rounded-2xl border border-(--landing-line) bg-white open:shadow-[0_16px_40px_-24px_rgba(29,107,255,0.5)]"
-            >
-              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-semibold text-(--landing-navy) [&::-webkit-details-marker]:hidden">
-                {item.q}
-                <ChevronDown className="size-5 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
-              </summary>
-              <FaqAnswer blocks={item.a} />
-            </details>
-          ))}
-        </div>
+        {content.groups.map((group) => (
+          <div key={group.title} className="mt-10">
+            <h3 className="mb-4 text-lg font-extrabold text-(--landing-navy)">{group.title}</h3>
+            <div className="space-y-3">
+              {group.items.map((item) => (
+                <details
+                  key={item.q}
+                  className="group rounded-2xl border border-(--landing-line) bg-white open:shadow-[0_16px_40px_-24px_rgba(29,107,255,0.5)]"
+                >
+                  <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-semibold text-(--landing-navy) [&::-webkit-details-marker]:hidden">
+                    {item.q}
+                    <ChevronDown className="size-5 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
+                  </summary>
+                  <FaqAnswer blocks={item.a} />
+                </details>
+              ))}
+            </div>
+          </div>
+        ))}
       </div>
     </section>
   );

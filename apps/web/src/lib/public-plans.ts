@@ -8,6 +8,8 @@ export type PublicPlan = {
   planType: "individual" | "business" | string;
   saleType: "aesthetic" | "derm" | "fototipo" | "mixed";
   customerPrice: number;
+  /** El IVA ya va sumado en `customerPrice`; esto solo dice si lo lleva. */
+  ivaEnabled: boolean;
   durationDays: number;
   analysisLimit: number;
   maxUsers: number;
@@ -27,6 +29,11 @@ export async function fetchPublicPlans(): Promise<PublicPlan[]> {
   } catch {
     return [];
   }
+}
+
+/** Precio de un análisis del plan (14.000 / 22 = 636), redondeado al peso. */
+export function planCostPerAnalysis(plan: PublicPlan): number | null {
+  return plan.analysisLimit > 0 ? Math.round(plan.customerPrice / plan.analysisLimit) : null;
 }
 
 export function publicPlanFeatures(plan: PublicPlan): PlanFeature[] {
