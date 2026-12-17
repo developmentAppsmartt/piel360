@@ -809,6 +809,10 @@ model GatewayConfig {
   webhookSecret   String?  @map("webhook_secret") @db.Text // cifrado en app
   /** % de comisión de la pasarela sobre el bruto (se descuenta antes de % aliado). */
   feePercent      Decimal  @default(2.99) @map("fee_percent") @db.Decimal(5, 2)
+  /** Tarifa fija COP por transacción (p. ej. Wompi Plan Avanzado $700). */
+  feeFixed        Decimal  @default(700) @map("fee_fixed") @db.Decimal(12, 2)
+  /** IVA % sobre (bruto×% + fijo) de la pasarela — distinto del IVA del plan. */
+  feeIvaPercent   Decimal  @default(19) @map("fee_iva_percent") @db.Decimal(5, 2)
   /** Gasto operativo fijo (COP) — legacy; si operationalCostPercent > 0 se ignora. */
   operationalCostFixed Decimal @default(0) @map("operational_cost_fixed") @db.Decimal(12, 2)
   /** Gasto operativo % sobre neto tras pasarela (preferido). */

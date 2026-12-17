@@ -43,6 +43,13 @@ apps/api/prisma/*.db
 apps/mobile/.expo/
 apps/mobile/ios/
 apps/mobile/android/
+*.apk
+*.aab
+
+# Backups / dumps / pruebas locales (no van al repo)
+piel360_s3_backup/
+piel360_backup_*.dump
+testyoucam/
 
 docs/*
 # Catálogos reales usados por apps/api/prisma/seed-parameters.ts — deben

@@ -169,8 +169,8 @@ export function WompiCheckoutButton({
 
       {inPrebolsa && (
         <p className="text-sm text-muted-foreground">
-          Pago recibido. El plan quedará activo cuando la bolsa tenga los
-          créditos de este análisis.
+          Pago recibido. Los menús ya están disponibles; los créditos del plan
+          se activan cuando la bolsa tenga unidades de este análisis.
         </p>
       )}
 

@@ -1,3 +1,4 @@
+import { DEFAULT_BILLING_RATES } from "@piel360/shared";
 import { ANALYSIS_PROVIDER_STATIC_LABELS } from "@/lib/analysis-provider-label";
 import type { Subscription } from "@/lib/queries/subscriptions";
 
@@ -5,6 +6,70 @@ import type { Subscription } from "@/lib/queries/subscriptions";
 export function subscriptionAmount(sub: Subscription): number {
   const value = Number(sub.invoice?.grossAmount ?? sub.plan.price);
   return Number.isFinite(value) ? value : 0;
+}
+
+export type SubscriptionTaxBreakdown = {
+  subtotal: number;
+  ivaAmount: number;
+  ivaPercent: number;
+  total: number;
+};
+
+function roundMoney(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+/**
+ * Desglose Subtotal / IVA / Total para comprobante y detalle.
+ * Usa la factura si liquidó IVA; si no hay factura pero el plan lleva IVA,
+ * estima sobre el precio base del plan.
+ */
+export function subscriptionTaxBreakdown(
+  sub: Subscription,
+): SubscriptionTaxBreakdown | null {
+  const invBase = Number(sub.invoice?.planBaseAmount ?? 0);
+  const invIva = Number(sub.invoice?.ivaAmount ?? 0);
+  const invGross = Number(sub.invoice?.grossAmount ?? 0);
+  const invPercent = Number(sub.invoice?.ivaPercent ?? 0);
+
+  if (invBase > 0) {
+    const total = invGross > 0 ? invGross : subscriptionAmount(sub);
+    let ivaAmount = invIva;
+    if (ivaAmount <= 0 && total > invBase) {
+      ivaAmount = roundMoney(total - invBase);
+    }
+    if (ivaAmount > 0) {
+      const ivaPercent =
+        invPercent > 0
+          ? invPercent
+          : roundMoney((ivaAmount / invBase) * 100);
+      return {
+        subtotal: invBase,
+        ivaAmount,
+        ivaPercent,
+        total,
+      };
+    }
+  }
+
+  if (!sub.plan.ivaEnabled) return null;
+  const subtotal = Number(sub.plan.price);
+  if (!Number.isFinite(subtotal) || subtotal <= 0) return null;
+  const ivaPercent = DEFAULT_BILLING_RATES.ivaPercentDefault;
+  const ivaAmount = roundMoney((subtotal * ivaPercent) / 100);
+  if (ivaAmount <= 0) return null;
+  return {
+    subtotal,
+    ivaAmount,
+    ivaPercent,
+    total: roundMoney(subtotal + ivaAmount),
+  };
+}
+
+export function formatIvaPercentLabel(percent: number): string {
+  const n = Math.round(percent * 100) / 100;
+  const text = Number.isInteger(n) ? String(n) : String(n);
+  return `IVA ${text} %`;
 }
 
 export function subscriptionPurchaseDate(sub: Subscription): string {
