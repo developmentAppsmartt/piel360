@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import type { Plan, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { parsePlanProviderIds } from '../plans/plan-providers.util';
@@ -16,6 +16,8 @@ type Db = PrismaService | Prisma.TransactionClient;
 
 @Injectable()
 export class SubscriptionPoolService {
+  private readonly logger = new Logger(SubscriptionPoolService.name);
+
   constructor(private readonly prisma: PrismaService) {}
 
   resolvePoolProvider(
@@ -336,7 +338,12 @@ export class SubscriptionPoolService {
     return toReturn;
   }
 
-  /** Asegura que todas las suscripciones activas tengan créditos reservados en bolsa. */
+  /**
+   * Asegura que las suscripciones activas tengan créditos reservados en bolsa.
+   * La que no alcanza a reservar se salta y se reintenta en la próxima: si el
+   * error saliera de aquí, el admin no podría abrir sus planes ni la propia
+   * bolsa para recargarla.
+   */
   async syncActiveSubscriptionPools(db: Db = this.prisma): Promise<number> {
     const activeSubs = await db.subscription.findMany({
       where: { status: 'active' },
@@ -355,10 +362,17 @@ export class SubscriptionPoolService {
         sub.poolAllocation != null &&
         this.storedAsAnalysisCount(sub.poolAllocation, sub.plan, credits);
       if (needsRecommit || legacyUnits || net < credits) {
-        await this.allocateForSubscription(db, sub.id, sub.plan, {
-          recordMovement: false,
-        });
-        synced += 1;
+        try {
+          await this.allocateForSubscription(db, sub.id, sub.plan, {
+            recordMovement: false,
+          });
+          synced += 1;
+        } catch (err) {
+          if (!(err instanceof BadRequestException)) throw err;
+          this.logger.warn(
+            `Suscripción #${sub.id} activa sin reserva completa: ${err.message}`,
+          );
+        }
       }
     }
     return synced;
