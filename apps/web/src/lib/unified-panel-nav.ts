@@ -6,6 +6,8 @@ import {
   type NavItem,
 } from "@/components/layout/nav-items";
 
+const CLINICAL_HOME = "/doctor/home";
+
 function isClinicalNavItem(item: NavItem): boolean {
   return (
     item.href.startsWith("/doctor") ||
@@ -26,10 +28,18 @@ export function buildUnifiedPanelNav(features: NavFeatures): NavItem[] {
     verificationGate: false,
   });
 
+  // El superadmin entra a /admin (ver homeForUser): su menú empieza por el
+  // panel de control, y el «Inicio» clínico sobra porque no es profesional
+  // (ahí solo vería el aviso de cuenta en verificación).
+  const ordered =
+    features.role === "superadmin"
+      ? [...admin, ...clinical.filter((item) => item.href !== CLINICAL_HOME)]
+      : [...clinical, ...admin];
+
   const merged: NavItem[] = [];
   const seen = new Set<string>();
 
-  for (const item of [...clinical, ...admin]) {
+  for (const item of ordered) {
     const permissionKey =
       item.permissionsAny?.[0] ?? `${item.href}::${item.label}`;
     if (seen.has(permissionKey)) continue;
