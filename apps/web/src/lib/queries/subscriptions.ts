@@ -18,6 +18,7 @@ export interface Subscription {
     id: string;
     grossAmount: string;
     planBaseAmount: string;
+    ivaPercent?: string;
     ivaAmount: string;
     currency: string;
     createdAt: string;
@@ -31,6 +32,8 @@ export interface Subscription {
     analysisLimits?: { analisisdermapiel360?: number; aesthetic?: number };
     durationDays: number;
     price: string;
+    /** Si true, el cobro al cliente incluye IVA. */
+    ivaEnabled?: boolean;
     maxUsers?: number;
     modules?: string[];
     roleLimits?: Record<string, number>;

@@ -1,9 +1,11 @@
 import {
   formatAdminDate,
   formatCOP,
+  formatIvaPercentLabel,
   subscriptionAmount,
   subscriptionPlanSubtitle,
   subscriptionPurchaseDate,
+  subscriptionTaxBreakdown,
 } from "@/components/payments/subscription-utils";
 import type { Subscription } from "@/lib/queries/subscriptions";
 
@@ -22,20 +24,22 @@ export function receiptReference(sub: Subscription): string {
 }
 
 export function receiptLines(sub: Subscription): [string, string][] {
-  const iva = Number(sub.invoice?.ivaAmount ?? 0);
-  const base = Number(sub.invoice?.planBaseAmount ?? 0);
+  const tax = subscriptionTaxBreakdown(sub);
   return [
     ["Plan", sub.plan.name],
     ["Tipo", subscriptionPlanSubtitle(sub)],
     ["Análisis incluidos", String(sub.plan.analysisLimit)],
     ["Fecha de compra", formatAdminDate(subscriptionPurchaseDate(sub))],
-    ...(iva > 0 && base > 0
+    ...(tax
       ? ([
-          ["Subtotal", formatCOP(base)],
-          ["IVA", formatCOP(iva)],
+          ["Subtotal", formatCOP(tax.subtotal)],
+          [formatIvaPercentLabel(tax.ivaPercent), formatCOP(tax.ivaAmount)],
+          ["Total pagado", formatCOP(tax.total)],
         ] as [string, string][])
-      : []),
-    ["Total pagado", formatCOP(subscriptionAmount(sub))],
+      : ([["Total pagado", formatCOP(subscriptionAmount(sub))]] as [
+          string,
+          string,
+        ][])),
     ["Referencia de pago", receiptReference(sub)],
   ];
 }

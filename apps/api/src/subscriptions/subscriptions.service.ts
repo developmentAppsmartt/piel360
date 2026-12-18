@@ -63,6 +63,7 @@ export class SubscriptionsService {
             id: true,
             grossAmount: true,
             planBaseAmount: true,
+            ivaPercent: true,
             ivaAmount: true,
             currency: true,
             createdAt: true,

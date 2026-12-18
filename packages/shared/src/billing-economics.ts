@@ -191,6 +191,10 @@ export type SaleEconomicsInput = {
   ivaEnabled: boolean;
   ivaPercent: number;
   gatewayFeePercent: number;
+  /** Tarifa fija COP por transacción (Wompi). */
+  gatewayFeeFixed?: number;
+  /** IVA % sobre (bruto×% + fijo) de la pasarela. */
+  gatewayFeeIvaPercent?: number;
   /** Preferido: % sobre neto tras pasarela. */
   operationalCostPercent: number;
   /** Legacy: solo si percent es 0. */
@@ -205,6 +209,8 @@ export type SaleEconomicsResult = {
   ivaAmount: number;
   grossAmount: number;
   gatewayFeePercent: number;
+  gatewayFeeFixed: number;
+  gatewayFeeIvaPercent: number;
   gatewayFeeAmount: number;
   netAfterGateway: number;
   operationalCostPercent: number;
@@ -218,9 +224,11 @@ export type SaleEconomicsResult = {
 };
 
 /**
- * brutoCliente = precio × (1 + IVA%) si IVA activo
- * − wompi% − gastoOp% − tokensCOP = base comisión
- * → aliada % + bolsa
+ * Cobro cliente = precio × (1 + IVA%) si IVA activo.
+ * Wompi = ((cobro × %) + fijo) × (1 + IVA comisión%).
+ * El IVA del plan va a la DIAN: no es ingreso. Ingreso tras Wompi =
+ * precio base − comisión Wompi. Luego − gastoOp% − tokens = base comisión
+ * → aliada % + bolsa. Tokens no cambian con el IVA del plan.
  */
 export function computeSaleEconomics(
   input: SaleEconomicsInput,
@@ -236,8 +244,23 @@ export function computeSaleEconomics(
   const gatewayFeePercent = roundMoney(
     Math.max(0, Number(input.gatewayFeePercent) || 0),
   );
-  const gatewayFeeAmount = roundMoney((grossAmount * gatewayFeePercent) / 100);
-  const netAfterGateway = roundMoney(Math.max(0, grossAmount - gatewayFeeAmount));
+  const gatewayFeeFixed = roundMoney(
+    Math.max(0, Number(input.gatewayFeeFixed) || 0),
+  );
+  const gatewayFeeIvaPercent = roundMoney(
+    Math.max(0, Number(input.gatewayFeeIvaPercent) || 0),
+  );
+  // Sin redondear el subtotal: ((cobro×%)+fijo)×(1+IVA%) y redondeo al final
+  // (si no, Essencial queda en .87 en vez de .86).
+  const feeBeforeIva =
+    (grossAmount * gatewayFeePercent) / 100 + gatewayFeeFixed;
+  const gatewayFeeAmount = roundMoney(
+    feeBeforeIva * (1 + gatewayFeeIvaPercent / 100),
+  );
+  // Base operativa sin IVA del plan: ese 19 % no entra a caja de Piel 360.
+  const netAfterGateway = roundMoney(
+    Math.max(0, planBaseAmount - gatewayFeeAmount),
+  );
 
   const opPercent = roundMoney(
     Math.max(0, Number(input.operationalCostPercent) || 0),
@@ -279,6 +302,8 @@ export function computeSaleEconomics(
     ivaAmount,
     grossAmount,
     gatewayFeePercent,
+    gatewayFeeFixed,
+    gatewayFeeIvaPercent,
     gatewayFeeAmount,
     netAfterGateway,
     operationalCostPercent: opPercent,
