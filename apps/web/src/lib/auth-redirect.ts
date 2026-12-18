@@ -22,6 +22,10 @@ export interface AuthUser {
 }
 
 export function homeForUser(user: AuthUser): string {
+  // Tiene todos los permisos, así que abajo ganaría el panel clínico; al
+  // clínico entra desde el menú.
+  if (user.role === "superadmin") return homePathForPrimaryPanel("admin");
+
   const permissions = user.permissions;
 
   if (permissions?.length) {
@@ -52,7 +56,7 @@ export function homeForUser(user: AuthUser): string {
     ? user.primaryPanel
     : user.role === "patient"
       ? "patient"
-      : user.role === "superadmin" || user.role === "monitor"
+      : user.role === "monitor"
         ? "admin"
         : user.role === "empresa"
           ? "clinical"
