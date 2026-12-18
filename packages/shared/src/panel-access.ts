@@ -105,6 +105,8 @@ export function canAccessClinicalPanel(
   permissions: string[] | undefined,
 ): boolean {
   if (role === "patient") return false;
+  // Su token no trae la lista de permisos (ver buildAuthResult en el API).
+  if (role === "superadmin") return true;
   if (hasClinicalModulePermission(permissions)) return true;
   if (isClinicalPanelRole(role)) return true;
   return false;

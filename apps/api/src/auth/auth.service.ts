@@ -1389,7 +1389,11 @@ export class AuthService implements OnModuleDestroy {
       role: session.role,
       primaryPanel: session.primaryPanel,
       roleSlugs: session.roleSlugs,
-      permissions: session.permissions,
+      // El superadmin tiene todos los permisos (131 en producción) y con ellos
+      // el token pasaba de 4096 bytes: el navegador descartaba la cookie y
+      // el panel quedaba en 401. Los guards lo dejan pasar por rol y el web
+      // pide la lista fresca a `/auth/me/permissions`.
+      permissions: session.role === 'superadmin' ? [] : session.permissions,
       teamPermissions: session.teamPermissions,
       organizationMemberRole: session.organizationMemberRole,
       isOrgMember: session.isOrgMember,
