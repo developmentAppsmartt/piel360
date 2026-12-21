@@ -59,6 +59,8 @@ export default function GatewayConfigsPage() {
       total: rows.length,
       active: active.length,
       feePercent: primary?.feePercent ?? null,
+      feeFixed: primary?.feeFixed ?? null,
+      feeIvaPercent: primary?.feeIvaPercent ?? null,
       operationalCostPercent: primary?.operationalCostPercent ?? null,
       operationalCostFixed: primary?.operationalCostFixed ?? null,
       payoutsConfigured: primary?.payoutsConfigured === true,
@@ -102,6 +104,14 @@ export default function GatewayConfigsPage() {
           <p className="mt-1 text-2xl font-bold tabular-nums">
             {stats.feePercent != null ? `${stats.feePercent}%` : "—"}
           </p>
+          {stats.feeFixed != null && stats.feeFixed > 0 ? (
+            <p className="mt-1 text-xs text-muted-foreground">
+              + ${Math.round(stats.feeFixed).toLocaleString("es-CO")}
+              {stats.feeIvaPercent != null && stats.feeIvaPercent > 0
+                ? ` + IVA ${stats.feeIvaPercent}%`
+                : ""}
+            </p>
+          ) : null}
         </ModuleCard>
         <ModuleCard className="p-4">
           <p className="text-xs font-medium text-muted-foreground">Gastos operativos</p>
@@ -212,6 +222,14 @@ export default function GatewayConfigsPage() {
                     </td>
                     <td className="px-4 py-3 tabular-nums text-muted-foreground">
                       {config.feePercent != null ? `${config.feePercent}%` : "—"}
+                      {config.feeFixed != null && config.feeFixed > 0 ? (
+                        <span className="mt-0.5 block text-[11px]">
+                          + ${Math.round(config.feeFixed).toLocaleString("es-CO")}
+                          {config.feeIvaPercent != null && config.feeIvaPercent > 0
+                            ? ` + IVA ${config.feeIvaPercent}%`
+                            : ""}
+                        </span>
+                      ) : null}
                       {config.operationalCostPercent != null &&
                       config.operationalCostPercent > 0 ? (
                         <span className="mt-0.5 block text-[11px]">

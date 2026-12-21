@@ -23,12 +23,14 @@ import { PlanTeamFeaturesBlock } from "@/components/payments/plan-features-displ
 import {
   formatAdminDate,
   formatCOP,
+  formatIvaPercentLabel,
   subscriptionAmount,
   subscriptionBucket,
   subscriptionEndsAtDisplay,
   subscriptionPlanIncludes,
   subscriptionPlanSubtitle,
   subscriptionPurchaseDate,
+  subscriptionTaxBreakdown,
 } from "@/components/payments/subscription-utils";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import type { Subscription } from "@/lib/queries/subscriptions";
@@ -163,7 +165,7 @@ function DetailBody({
     (limits.aesthetic ?? 0) > 0 ? `${limits.aesthetic} estéticos` : null,
     (limits.analisisdermapiel360 ?? 0) > 0 ? `${limits.analisisdermapiel360} dermatológicos` : null,
   ].filter(Boolean);
-  const iva = Number(sub.invoice?.ivaAmount ?? 0);
+  const tax = subscriptionTaxBreakdown(sub);
 
   return (
     <div className="space-y-4 p-5">
@@ -244,16 +246,31 @@ function DetailBody({
         </Panel>
 
         <Panel icon={FileText} title="Detalle de facturación">
-          <BillRow icon={CreditCard} label="Valor del plan">
-            <span className="font-semibold tabular-nums text-foreground">
-              {formatCOP(subscriptionAmount(sub))}
-            </span>
-          </BillRow>
-          {iva > 0 ? (
-            <BillRow icon={FileText} label="IVA incluido">
-              <span className="font-semibold tabular-nums text-foreground">{formatCOP(iva)}</span>
+          {tax ? (
+            <>
+              <BillRow icon={CreditCard} label="Subtotal">
+                <span className="font-semibold tabular-nums text-foreground">
+                  {formatCOP(tax.subtotal)}
+                </span>
+              </BillRow>
+              <BillRow icon={FileText} label={formatIvaPercentLabel(tax.ivaPercent)}>
+                <span className="font-semibold tabular-nums text-foreground">
+                  {formatCOP(tax.ivaAmount)}
+                </span>
+              </BillRow>
+              <BillRow icon={CreditCard} label="Total pagado">
+                <span className="font-semibold tabular-nums text-foreground">
+                  {formatCOP(tax.total)}
+                </span>
+              </BillRow>
+            </>
+          ) : (
+            <BillRow icon={CreditCard} label="Total pagado">
+              <span className="font-semibold tabular-nums text-foreground">
+                {formatCOP(subscriptionAmount(sub))}
+              </span>
             </BillRow>
-          ) : null}
+          )}
           <BillRow icon={CalendarDays} label="Fecha de compra">
             <span className="font-semibold text-foreground">
               {formatAdminDate(subscriptionPurchaseDate(sub))}

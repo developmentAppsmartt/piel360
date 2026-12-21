@@ -149,6 +149,14 @@ function PlanPricingCard({
           >
             {formatCOP(plan.customerPrice ?? plan.price)}
           </p>
+          {plan.ivaEnabled ? (
+            <p
+              className="text-xs font-semibold tracking-wide uppercase"
+              style={{ color: mixWithWhite(accent, 0.35) }}
+            >
+              IVA incluido
+            </p>
+          ) : null}
           {plan.showUsdtPrice && plan.usdtPrice ? (
             <p
               className="text-base font-semibold"

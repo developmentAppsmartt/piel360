@@ -17,6 +17,8 @@ const gatewayConfigSchema = z.object({
   integritySecret: z.string(),
   webhookSecret: z.string(),
   feePercent: z.number().min(0).max(100),
+  feeFixed: z.number().min(0),
+  feeIvaPercent: z.number().min(0).max(100),
   operationalCostPercent: z.number().min(0).max(100),
   operationalCostFixed: z.number().min(0),
   payoutApiKey: z.string(),
@@ -35,6 +37,8 @@ export interface GatewayConfigFormInput {
   integritySecret?: string;
   webhookSecret?: string;
   feePercent?: number;
+  feeFixed?: number;
+  feeIvaPercent?: number;
   operationalCostPercent?: number;
   operationalCostFixed?: number;
   payoutApiKey?: string;
@@ -52,6 +56,8 @@ function toInput(values: GatewayConfigFormValues): GatewayConfigFormInput {
     integritySecret: values.integritySecret || undefined,
     webhookSecret: values.webhookSecret || undefined,
     feePercent: values.feePercent,
+    feeFixed: values.feeFixed,
+    feeIvaPercent: values.feeIvaPercent,
     operationalCostPercent: values.operationalCostPercent,
     operationalCostFixed: values.operationalCostFixed,
     payoutApiKey: values.payoutApiKey || undefined,
@@ -89,7 +95,9 @@ export function GatewayConfigForm({
       privateKey: "",
       integritySecret: "",
       webhookSecret: "",
-      feePercent: defaultValues?.feePercent ?? 2.99,
+      feePercent: defaultValues?.feePercent ?? 2.65,
+      feeFixed: defaultValues?.feeFixed ?? 700,
+      feeIvaPercent: defaultValues?.feeIvaPercent ?? 19,
       operationalCostPercent: defaultValues?.operationalCostPercent ?? 0,
       operationalCostFixed: defaultValues?.operationalCostFixed ?? 0,
       payoutApiKey: "",
@@ -186,8 +194,36 @@ export function GatewayConfigForm({
               {...register("feePercent", { valueAsNumber: true })}
             />
             <p className="mt-1 text-xs text-muted-foreground">
-              Se descuenta del bruto del plan (p. ej. Wompi) antes de gastos
-              operativos y del % del referido.
+              % sobre el cobro al cliente. Wompi Plan Avanzado: 2,65 %.
+            </p>
+          </div>
+          <div>
+            <TextField
+              label="Tarifa fija Wompi (COP)"
+              id="feeFixed"
+              type="number"
+              step="1"
+              min={0}
+              {...register("feeFixed", { valueAsNumber: true })}
+            />
+            <p className="mt-1 text-xs text-muted-foreground">
+              Valor fijo por transacción (p. ej. $700). Editable si Wompi lo
+              sube.
+            </p>
+          </div>
+          <div>
+            <TextField
+              label="IVA sobre comisión Wompi (%)"
+              id="feeIvaPercent"
+              type="number"
+              step="0.01"
+              min={0}
+              max={100}
+              {...register("feeIvaPercent", { valueAsNumber: true })}
+            />
+            <p className="mt-1 text-xs text-muted-foreground">
+              IVA sobre (% × cobro + fijo). Tarifa típica: 2,65 % + $700 + IVA
+              19 %.
             </p>
           </div>
           <div>

@@ -93,7 +93,13 @@ export type UserSubscriptionRow = Prisma.SubscriptionGetPayload<{
 }> & {
   invoice?: Pick<
     Prisma.SubscriptionInvoiceGetPayload<object>,
-    'id' | 'grossAmount' | 'planBaseAmount' | 'ivaAmount' | 'currency' | 'createdAt'
+    | 'id'
+    | 'grossAmount'
+    | 'planBaseAmount'
+    | 'ivaPercent'
+    | 'ivaAmount'
+    | 'currency'
+    | 'createdAt'
   > | null;
 };
 
@@ -126,6 +132,7 @@ export function serializeUserSubscription(
           id: row.invoice.id.toString(),
           grossAmount: row.invoice.grossAmount.toString(),
           planBaseAmount: row.invoice.planBaseAmount.toString(),
+          ivaPercent: row.invoice.ivaPercent.toString(),
           ivaAmount: row.invoice.ivaAmount.toString(),
           currency: row.invoice.currency,
           createdAt: row.invoice.createdAt.toISOString(),
@@ -143,6 +150,7 @@ export function serializeUserSubscription(
           : {},
       durationDays: row.plan.durationDays,
       price: row.plan.price.toString(),
+      ivaEnabled: Boolean(row.plan.ivaEnabled),
       maxUsers: row.plan.maxUsers,
       modules: Array.isArray(row.plan.modules)
         ? (row.plan.modules as string[])

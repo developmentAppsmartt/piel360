@@ -48,6 +48,9 @@ function toSafeGatewayConfig(
     hasIntegritySecret: Boolean(integritySecret),
     hasWebhookSecret: Boolean(webhookSecret),
     feePercent: config.feePercent != null ? Number(config.feePercent) : 2.99,
+    feeFixed: config.feeFixed != null ? Number(config.feeFixed) : 700,
+    feeIvaPercent:
+      config.feeIvaPercent != null ? Number(config.feeIvaPercent) : 19,
     operationalCostFixed:
       config.operationalCostFixed != null
         ? Number(config.operationalCostFixed)
@@ -92,7 +95,9 @@ export class PaymentsService {
         webhookSecret: dto.webhookSecret
           ? this.encryption.encrypt(dto.webhookSecret)
           : undefined,
-        feePercent: dto.feePercent ?? 2.99,
+        feePercent: dto.feePercent ?? 2.65,
+        feeFixed: dto.feeFixed ?? 700,
+        feeIvaPercent: dto.feeIvaPercent ?? 19,
         operationalCostFixed: dto.operationalCostFixed ?? 0,
         operationalCostPercent: dto.operationalCostPercent ?? 0,
         payoutApiKey: dto.payoutApiKey
@@ -137,6 +142,8 @@ export class PaymentsService {
           ? this.encryption.encrypt(dto.webhookSecret)
           : undefined,
         feePercent: dto.feePercent,
+        feeFixed: dto.feeFixed,
+        feeIvaPercent: dto.feeIvaPercent,
         operationalCostFixed: dto.operationalCostFixed,
         operationalCostPercent: dto.operationalCostPercent,
         payoutApiKey: dto.payoutApiKey

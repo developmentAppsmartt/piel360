@@ -130,8 +130,16 @@ export class AccountStatusService {
         ? membership.organization.ownerUserId
         : userId;
 
+    // Activas + prebolsa pagada (pending + awaitingPool). El pago ya cobrado
+    // desbloquea el panel aunque la bolsa aún no tenga créditos.
     const subscriptions = await this.prisma.subscription.findMany({
-      where: { userId: billingUserId, status: 'active' },
+      where: {
+        userId: billingUserId,
+        OR: [
+          { status: 'active' },
+          { status: 'pending', awaitingPool: true },
+        ],
+      },
       include: {
         plan: {
           select: {
@@ -146,7 +154,11 @@ export class AccountStatusService {
     });
 
     const now = new Date();
-    const withEnds = subscriptions.map((subscription) => ({
+    const activeSubs = subscriptions.filter((row) => row.status === 'active');
+    const hasPaidPrebolsa = subscriptions.some(
+      (row) => row.status === 'pending' && row.awaitingPool,
+    );
+    const withEnds = activeSubs.map((subscription) => ({
       subscription,
       endsAt: resolveSubscriptionEndsAt(subscription, subscription.plan),
     }));
@@ -160,6 +172,15 @@ export class AccountStatusService {
         expiredPlans: [],
         depletedPlans,
         lowCreditPlans,
+      };
+    }
+
+    if (hasPaidPrebolsa) {
+      return {
+        planRestricted: false,
+        expiredPlans: [],
+        depletedPlans: [],
+        lowCreditPlans: [],
       };
     }
 

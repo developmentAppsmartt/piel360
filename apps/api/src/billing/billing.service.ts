@@ -98,8 +98,9 @@ export class BillingService {
 
   /**
    * Crea factura interna al activar una suscripción pagada.
-   * bruto(+IVA) − fee pasarela − gasto op.% − tokens API = base;
-   * si hay referido aliado, comisión = base × % aliado; resto → plataforma.
+   * Wompi % sobre cobro cliente (con IVA si aplica); el IVA no es ingreso
+   * (base − Wompi − gasto op.% − tokens = base comisión); si hay referido
+   * aliado, comisión = base × % aliado; resto → plataforma.
    */
   async recordSubscriptionSale(input: RecordSubscriptionSaleInput) {
     const existing = await this.prisma.subscriptionInvoice.findUnique({
@@ -132,8 +133,12 @@ export class BillingService {
     let feePercent = input.gatewayFeePercent;
     if (feePercent == null) {
       feePercent =
-        gateway?.feePercent != null ? Number(gateway.feePercent) : 2.99;
+        gateway?.feePercent != null ? Number(gateway.feePercent) : 2.65;
     }
+    const feeFixed =
+      gateway?.feeFixed != null ? Number(gateway.feeFixed) : 700;
+    const feeIvaPercent =
+      gateway?.feeIvaPercent != null ? Number(gateway.feeIvaPercent) : 19;
 
     const rates = await this.getBillingRates();
     // La columna guarda los slugs internos; `parsePlanApiCosts` ya habla el
@@ -152,6 +157,8 @@ export class BillingService {
       ivaEnabled: Boolean(plan?.ivaEnabled),
       ivaPercent: rates.ivaPercentDefault,
       gatewayFeePercent: Number(feePercent),
+      gatewayFeeFixed: feeFixed,
+      gatewayFeeIvaPercent: feeIvaPercent,
       operationalCostPercent:
         gateway?.operationalCostPercent != null
           ? Number(gateway.operationalCostPercent)

@@ -52,10 +52,11 @@ export type AccountStatus = {
   /** `organization`: el deshabilitado es el dueño de la empresa del usuario. */
   disabledScope: "user" | "organization" | null;
   /**
-   * `true` cuando el profesional verificado no tiene plan vigente y ya pasaron
-   * los 60 días de consulta (o nunca tuvo suscripción). Durante esos 60 días
-   * es `false` y `expiredPlans` trae las fechas: el aviso se muestra y los
-   * módulos siguen.
+   * `true` cuando el profesional verificado no tiene plan vigente ni prebolsa
+   * pagada, y ya pasaron los 60 días de consulta (o nunca tuvo suscripción).
+   * Pago confirmado en prebolsa (`pending` + `awaitingPool`) deja esto en
+   * `false` para abrir el menú completo. Durante los 60 días post-vencimiento
+   * también es `false` y `expiredPlans` trae las fechas.
    */
   planRestricted: boolean;
   /** Planes vencidos más recientes (uno por plan) — vacío si nunca tuvo plan. */

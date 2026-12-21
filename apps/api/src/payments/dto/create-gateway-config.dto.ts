@@ -34,13 +34,28 @@ export class CreateGatewayConfigDto {
   @IsString()
   webhookSecret?: string;
 
-  /** % comisión de la pasarela (default 2.99). */
+  /** % comisión de la pasarela (p. ej. Wompi 2.65). */
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
   @Min(0)
   @Max(100)
   feePercent?: number;
+
+  /** Tarifa fija COP por transacción (p. ej. Wompi $700). */
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  feeFixed?: number;
+
+  /** IVA % sobre (bruto×% + fijo) de la pasarela. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  feeIvaPercent?: number;
 
   /** Gasto operativo fijo en COP (legacy; preferir %). */
   @IsOptional()

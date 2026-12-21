@@ -36,7 +36,6 @@ import {
   planCustomerPrice,
   resolveApiUnitsForPlan,
   resolveEffectiveFxRate,
-  stripIvaFromGross,
   EMPTY_PLAN_COVERAGE,
   formatCoverageHtml,
   PLAN_AESTHETIC_COVERAGE_CATALOG,
@@ -235,12 +234,8 @@ function stateFromPlan(plan: PlanAdmin, roleOptions: PlanRoleOption[]): PlanWiza
     analysisLimit: formatIntField(plan.analysisLimit),
     analisisDermaPiel360Limit: formatIntField(analisisDermaPiel360Limit),
     aestheticLimit: formatIntField(aestheticLimit),
-    // En el wizard el COP es el precio del plan (con IVA si aplica).
-    price: formatIntField(
-      plan.ivaEnabled && plan.customerPrice != null
-        ? Number(plan.customerPrice)
-        : Number(plan.price),
-    ),
+    // En BD `price` es la base sin IVA; el cobro al cliente se calcula aparte.
+    price: formatIntField(Number(plan.price)),
     durationDays: formatIntField(plan.durationDays),
     isActive: plan.isActive,
     description: plan.description ?? "",
@@ -262,7 +257,6 @@ function toPlanInput(
   state: PlanWizardState,
   planType: PlanType,
   providerSlugById: Map<string, string>,
-  ivaPercent: number,
 ): PlanInput {
   const selectedSlugs = state.analysisProviderIds
     .map((id) => providerSlugById.get(id))
@@ -284,12 +278,6 @@ function toPlanInput(
       ? analysisLimitNum
       : analisisDermaPiel360LimitNum + aestheticLimitNum;
 
-  // El campo COP muestra el precio al cliente; en BD guardamos la base sin IVA.
-  const rawPrice = parseCostNumber(state.price);
-  const basePrice = state.ivaEnabled
-    ? stripIvaFromGross(rawPrice, ivaPercent)
-    : rawPrice;
-
   const base = {
     name: state.name.trim(),
     analysisProviderIds: state.analysisProviderIds,
@@ -301,7 +289,8 @@ function toPlanInput(
           ? { analisisdermapiel360: analysisLimitNum, aesthetic: 0 }
           : { analisisdermapiel360: 0, aesthetic: analysisLimitNum }
         : { analisisdermapiel360: analisisDermaPiel360LimitNum, aesthetic: aestheticLimitNum },
-    price: basePrice,
+    // Precio tipado = base. Con ivaEnabled el cobro suma el % al cliente.
+    price: parseCostNumber(state.price),
     durationDays: Math.max(1, parseCostNumber(state.durationDays) || 1),
     isActive: state.isActive,
     description: state.description.trim() || undefined,
@@ -659,15 +648,13 @@ export function PlanWizardForm({
       (gateways.data ?? []).find((g) => g.isActive) ?? gateways.data?.[0];
     const apiCosts = apiCostsFromState(state, selectedSlugs, planType);
     const tokenCost = computeApiTokenCostCop(apiCosts, billingRates);
-    const rawPrice = parseCostNumber(state.price);
-    const planBase = state.ivaEnabled
-      ? stripIvaFromGross(rawPrice, billingRates.ivaPercentDefault)
-      : rawPrice;
     return computeSaleEconomics({
-      planPrice: planBase,
+      planPrice: parseCostNumber(state.price),
       ivaEnabled: state.ivaEnabled,
       ivaPercent: billingRates.ivaPercentDefault,
-      gatewayFeePercent: gateway?.feePercent ?? 2.99,
+      gatewayFeePercent: gateway?.feePercent ?? 2.65,
+      gatewayFeeFixed: gateway?.feeFixed ?? 700,
+      gatewayFeeIvaPercent: gateway?.feeIvaPercent ?? 19,
       operationalCostPercent: gateway?.operationalCostPercent ?? 0,
       operationalCostFixed: gateway?.operationalCostFixed ?? 0,
       apiTokenCostCop: tokenCost,
@@ -684,7 +671,11 @@ export function PlanWizardForm({
   ]);
 
   const usdtPreview = copToUsdt(
-    parseCostNumber(state.price),
+    planCustomerPrice(
+      parseCostNumber(state.price),
+      state.ivaEnabled,
+      billingRates.ivaPercentDefault,
+    ),
     billingRates.usdtToCop,
   );
 
@@ -799,14 +790,7 @@ export function PlanWizardForm({
     setSaving(true);
     setError(null);
     try {
-      await onSubmit(
-        toPlanInput(
-          state,
-          planType,
-          providerSlugById,
-          billingRates.ivaPercentDefault,
-        ),
-      );
+      await onSubmit(toPlanInput(state, planType, providerSlugById));
       router.push("/admin/planes");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "No se pudo guardar el plan.");
@@ -1029,8 +1013,8 @@ export function PlanWizardForm({
                 />
                 <span className="text-xs text-muted-foreground">
                   {state.ivaEnabled
-                    ? `Precio del plan (incluye IVA ${billingRates.ivaPercentDefault}%). Es el que se muestra en el catálogo.`
-                    : "Precio del plan en el catálogo. Activa IVA para sumarlo aquí."}
+                    ? `Base sin IVA. El cliente paga este monto + ${billingRates.ivaPercentDefault}% (catálogo muestra el cobro total).`
+                    : "Precio base del plan. Activa IVA para sumarlo al cobro del cliente."}
                 </span>
                 <label className="mt-1 flex items-center gap-2">
                   <input
@@ -1056,30 +1040,13 @@ export function PlanWizardForm({
                   type="checkbox"
                   className="size-4 accent-primary"
                   checked={state.ivaEnabled}
-                  onChange={(e) => {
-                    const checked = e.target.checked;
-                    const pct = billingRates.ivaPercentDefault;
-                    const current = parseCostNumber(state.price);
-                    let nextPrice = state.price;
-                    if (checked && !state.ivaEnabled && current > 0) {
-                      nextPrice = formatIntField(
-                        planCustomerPrice(current, true, pct),
-                      );
-                    } else if (!checked && state.ivaEnabled && current > 0) {
-                      nextPrice = formatIntField(
-                        stripIvaFromGross(current, pct),
-                      );
-                    }
-                    setState({
-                      ...state,
-                      ivaEnabled: checked,
-                      price: nextPrice,
-                    });
-                  }}
+                  onChange={(e) =>
+                    setState({ ...state, ivaEnabled: e.target.checked })
+                  }
                 />
                 <span>
-                  Incluir IVA ({billingRates.ivaPercentDefault}%) en el precio
-                  del plan
+                  Sumar IVA ({billingRates.ivaPercentDefault}%) al cobro del
+                  cliente
                 </span>
               </label>
 
@@ -1291,22 +1258,63 @@ export function PlanWizardForm({
                       : "venta sin referido"}
                     .
                   </p>
+                  {state.ivaEnabled && economicsPreview.ivaAmount > 0 ? (
+                    <>
+                      <p>
+                        Valor plan (base): $
+                        {economicsPreview.planBaseAmount.toLocaleString("es-CO")}
+                      </p>
+                      <p>
+                        IVA {economicsPreview.ivaPercent} %: $
+                        {economicsPreview.ivaAmount.toLocaleString("es-CO")}
+                        <span className="text-muted-foreground">
+                          {" "}
+                          (va a la DIAN, no es ingreso)
+                        </span>
+                      </p>
+                    </>
+                  ) : null}
                   <p>
                     Cobro cliente:{" "}
                     <strong>
                       ${economicsPreview.grossAmount.toLocaleString("es-CO")}
                     </strong>
-                    {state.ivaEnabled
-                      ? ` (incluye IVA ${billingRates.ivaPercentDefault}%)`
-                      : ""}
+                    {state.ivaEnabled ? " (IVA incluido)" : ""}
                   </p>
                   <p>
-                    − Wompi {economicsPreview.gatewayFeePercent}%: $
+                    − Wompi {economicsPreview.gatewayFeePercent}%
+                    {economicsPreview.gatewayFeeFixed > 0
+                      ? ` + $${economicsPreview.gatewayFeeFixed.toLocaleString("es-CO")}`
+                      : ""}
+                    {economicsPreview.gatewayFeeIvaPercent > 0
+                      ? ` + IVA ${economicsPreview.gatewayFeeIvaPercent}%`
+                      : ""}
+                    : $
                     {economicsPreview.gatewayFeeAmount.toLocaleString("es-CO")}
+                    {economicsPreview.grossAmount > 0 ? (
+                      <span className="text-muted-foreground">
+                        {" "}
+                        (
+                        {(
+                          (economicsPreview.gatewayFeeAmount /
+                            economicsPreview.grossAmount) *
+                          100
+                        ).toLocaleString("es-CO", {
+                          maximumFractionDigits: 2,
+                        })}
+                        % efectivo)
+                      </span>
+                    ) : null}
                   </p>
                   <p>
                     − Gasto op. {economicsPreview.operationalCostPercent}%: $
                     {economicsPreview.operationalCostAmount.toLocaleString("es-CO")}
+                    {state.ivaEnabled ? (
+                      <span className="text-muted-foreground">
+                        {" "}
+                        (sobre base − Wompi, sin IVA)
+                      </span>
+                    ) : null}
                   </p>
                   <p>
                     − Tokens API: $

@@ -47,6 +47,19 @@ export class UpdateGatewayConfigDto {
   @Type(() => Number)
   @IsNumber()
   @Min(0)
+  feeFixed?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  feeIvaPercent?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
   operationalCostFixed?: number;
 
   @IsOptional()

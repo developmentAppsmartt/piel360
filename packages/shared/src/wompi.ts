@@ -25,6 +25,10 @@ export interface GatewayConfigSafe {
   hasWebhookSecret: boolean;
   /** % comisión de la pasarela sobre el bruto. */
   feePercent?: number;
+  /** Tarifa fija COP por transacción (p. ej. Wompi $700). */
+  feeFixed?: number;
+  /** IVA % sobre (bruto×% + fijo) de la pasarela. */
+  feeIvaPercent?: number;
   /** Gasto operativo fijo (COP) — legacy. */
   operationalCostFixed?: number;
   /** Gasto operativo % sobre neto tras pasarela. */
@@ -47,6 +51,8 @@ export interface CreateGatewayConfigInput {
   integritySecret?: string;
   webhookSecret?: string;
   feePercent?: number;
+  feeFixed?: number;
+  feeIvaPercent?: number;
   operationalCostFixed?: number;
   operationalCostPercent?: number;
   payoutApiKey?: string;
